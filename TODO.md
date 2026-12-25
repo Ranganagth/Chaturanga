@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.5.0**
+Current version: **2.6.0**
 
 ## Versioning rule
 
@@ -28,7 +28,7 @@ Current version: **2.5.0**
 - [x] Local two-player mode — 2.5.0
 - [x] Engine vs engine mode — 2.5.0
 - [x] Beginner through expert difficulty presets — 2.5.0
-- [ ] Premoves while the engine is thinking
+- [x] Premoves while the engine is thinking — 2.6.0
 - [ ] Undo/takeback confirmation
 - [ ] Opening name and variation detection
 - [ ] Hint action with best-move arrow
@@ -88,3 +88,4 @@ Current version: **2.5.0**
 - Save and load games using PGN — 2.4.0
 - Human vs Engine, Local Two-Player, and Engine vs Engine modes — 2.5.0
 - Beginner through Expert difficulty presets — 2.5.0
+- Premoves while the engine is thinking — 2.6.0

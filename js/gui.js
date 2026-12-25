@@ -10,6 +10,7 @@ var ClockStarted = BOOL.FALSE;
 var ClockTimes = { 0: 180000, 1: 180000 };
 var ClockIncrement = 2000;
 var GameMode = "human-engine";
+var Premove = null;
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -119,6 +120,44 @@ function ApplyDifficulty(preset) {
 	var time = times[preset] || "1";
 	$("#ThinkTimeChoice").val(time).trigger("change");
 	localStorage.setItem("chaturanga-difficulty", preset);
+}
+
+function ClearPremove() {
+	Premove = null;
+	$(".PremoveFrom, .PremoveTo").removeClass("PremoveFrom PremoveTo");
+	$("#PremovePanel").prop("hidden", true);
+	$("#PremoveText").text("—");
+}
+
+function ShowPremove(from, to) {
+	Premove = { from: from, to: to };
+	$(".PremoveFrom, .PremoveTo").removeClass("PremoveFrom PremoveTo");
+	$(".Square[data-game-square='" + DisplaySquare(from) + "']").addClass("PremoveFrom");
+	$(".Square[data-game-square='" + DisplaySquare(to) + "']").addClass("PremoveTo");
+	$("#PremoveText").text(PrSq(from) + " to " + PrSq(to));
+	$("#PremovePanel").prop("hidden", false);
+}
+
+function ExecutePremove() {
+	if(!Premove || brd_side != GameController.PlayerSide) {
+		ClearPremove();
+		return;
+	}
+	var desiredPromotion = PIECES.EMPTY;
+	if(RanksBrd[Premove.to] == RANKS.RANK_8 || RanksBrd[Premove.to] == RANKS.RANK_1) {
+		desiredPromotion = brd_side == COLOURS.WHITE ? PIECES.wQ : PIECES.bQ;
+	}
+	var move = desiredPromotion == PIECES.EMPTY
+		? ParseMove(Premove.from, Premove.to)
+		: ParseMoveWithPromotion(Premove.from, Premove.to, desiredPromotion);
+	ClearPremove();
+	if(move != NOMOVE) {
+		var san = MoveToSan(move);
+		MakeMove(move);
+		MoveGUIPiece(move, san);
+		CheckAndSet();
+		PlayMoveSound(move);
+	}
 }
 
 function ContinueModeAfterMove() {
@@ -377,6 +416,7 @@ function LoadPgn(pgn) {
 	var fen = ParsePgnHeader(pgn, "FEN") || START_FEN;
 	ParseFen(fen);
 	MoveRecords = [];
+	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;
 	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();
@@ -445,6 +485,7 @@ $("#SetFen").click(function () {
 	var fenStr = $("#fenIn").val();	
 	ParseFen(fenStr);
 	MoveRecords = [];
+	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;
 	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();		
@@ -724,6 +765,32 @@ function CompleteUserPromotion(piece) {
 
 $(document).on('click','.Square', function (e) {	
 	console.log("Square Click");
+	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
+		var premoveClicked = ClickedSquare(e.pageX, e.pageY);
+		if(UserMove.from == SQUARES.NO_SQ) {
+			if(PieceCol[brd_pieces[premoveClicked]] == GameController.PlayerSide) {
+				UserMove.from = premoveClicked;
+				SetSqSelected(premoveClicked);
+			}
+			return;
+		}
+		if(premoveClicked == UserMove.from) {
+			DeselectSq(UserMove.from);
+			UserMove.from = SQUARES.NO_SQ;
+			ClearPremove();
+			return;
+		}
+		if(PieceCol[brd_pieces[premoveClicked]] == GameController.PlayerSide) {
+			DeselectSq(UserMove.from);
+			UserMove.from = premoveClicked;
+			SetSqSelected(premoveClicked);
+			return;
+		}
+		ShowPremove(UserMove.from, premoveClicked);
+		DeselectSq(UserMove.from);
+		UserMove.from = SQUARES.NO_SQ;
+		return;
+	}
 	if(srch_thinking == BOOL.FALSE && (GameMode == "local" || GameController.PlayerSide == brd_side)) {
 		var clicked = ClickedSquare(e.pageX, e.pageY);
 		if(UserMove.from == SQUARES.NO_SQ) {
@@ -753,6 +820,19 @@ $(document).on('click','.Square', function (e) {
 
 $(document).on("click", ".Piece", function(e) {
 	e.stopPropagation();
+	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
+		var premoveSquare = parseInt($(this).attr("data-game-square"), 10);
+		if(PieceCol[brd_pieces[premoveSquare]] == GameController.PlayerSide) {
+			if(UserMove.from != SQUARES.NO_SQ) DeselectSq(UserMove.from);
+			UserMove.from = premoveSquare;
+			SetSqSelected(premoveSquare);
+		} else if(UserMove.from != SQUARES.NO_SQ) {
+			ShowPremove(UserMove.from, premoveSquare);
+			DeselectSq(UserMove.from);
+			UserMove.from = SQUARES.NO_SQ;
+		}
+		return;
+	}
 	if(srch_thinking == BOOL.TRUE || (GameMode != "local" && GameController.PlayerSide != brd_side)) return;
 	var clicked = parseInt($(this).attr("data-game-square"), 10);
 	if(UserMove.from == SQUARES.NO_SQ) {
@@ -1021,6 +1101,7 @@ function StartSearch() {
 	$("body").removeClass("engine-thinking");
 	$("#Board").attr("aria-busy", "false");
 	$("#EngineState").text("Ready to play");
+	ExecutePremove();
 	CheckAndSet();
 	PlayMoveSound(srch_best);
 	if(GameController.GameOver != BOOL.TRUE) StartClock();
@@ -1029,6 +1110,7 @@ function StartSearch() {
 
 $("#TakeButton").click(function () {	
 	console.log('TakeBack request... brd_hisPly:' + brd_hisPly);
+	ClearPremove();
 	if(brd_hisPly > 0) {
 		TakeMove();
 		brd_ply = 0;
@@ -1045,6 +1127,11 @@ $("#NextMoveButton").click(function() { NavigateToPly(brd_hisPly + 1); });
 $("#LastMoveButton").click(function() { NavigateToPly(MoveRecords.length); });
 $(document).on("click", "#MoveHistory [data-ply]", function() {
 	NavigateToPly(parseInt($(this).attr("data-ply"), 10));
+});
+$("#CancelPremoveButton").click(function() {
+	ClearPremove();
+	UserMove.from = SQUARES.NO_SQ;
+	UserMove.to = SQUARES.NO_SQ;
 });
 
 $("#CopyPgnButton").click(function() {
@@ -1130,6 +1217,7 @@ $("#ShowMoveGuide").change(function() {
 function NewGame() {
 	ParseFen(START_FEN);
 	MoveRecords = [];
+	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;
 	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();		

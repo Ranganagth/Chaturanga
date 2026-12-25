@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.5.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.6.0</a>
     </header>
 
     <main id="GameContainer">
@@ -178,6 +178,14 @@
                     <span class="switch-track" aria-hidden="true"></span>
                 </span>
             </label>
+
+            <section id="PremovePanel" class="control-card premove-panel" aria-live="polite" hidden>
+                <div>
+                    <strong>Premove queued</strong>
+                    <span id="PremoveText">—</span>
+                </div>
+                <button type="button" id="CancelPremoveButton">Cancel</button>
+            </section>
 
             <section id="EngineOutput" class="control-card engine-card">
                 <div class="section-heading">

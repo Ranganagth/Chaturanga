@@ -842,6 +842,34 @@ select {
     text-transform: uppercase;
 }
 
+.premove-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.premove-panel div {
+    display: grid;
+    gap: 3px;
+}
+
+.premove-panel span {
+    color: var(--gold-bright);
+    font-family: monospace;
+    font-size: 11px;
+}
+
+.premove-panel button {
+    min-height: 34px;
+}
+
+.Square.PremoveFrom,
+.Square.PremoveTo {
+    box-shadow: inset 0 0 0 3px rgba(241, 209, 139, 0.72);
+}
+
 .clock-card label {
     display: flex;
     align-items: baseline;
