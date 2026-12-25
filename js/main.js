@@ -9,6 +9,33 @@ $(function() {
 	NewGame();
 	newGameAjax();
 	
+	var savedThinkTime = localStorage.getItem("chaturanga-think-time");
+	if(savedThinkTime) $("#ThinkTimeChoice").val(savedThinkTime);
+	var savedGuide = localStorage.getItem("chaturanga-show-guide");
+	if(savedGuide !== null) $("#ShowMoveGuide").prop("checked", savedGuide != "false");
+	var muted = localStorage.getItem("chaturanga-muted") == "true";
+	$("#SoundMuted").prop("checked", muted);
+	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
+	if(localStorage.getItem("chaturanga-focus") == "true") SetFocusMode(BOOL.TRUE);
+	
+	$("#ThinkTimeChoice").on("change", function() {
+		localStorage.setItem("chaturanga-think-time", $(this).val());
+	});
+	$("#ShowMoveGuide").on("change", function() {
+		localStorage.setItem("chaturanga-show-guide", $(this).prop("checked") ? "true" : "false");
+	});
+	$("#SoundMuted").on("change", function() {
+		var isMuted = $(this).prop("checked");
+		localStorage.setItem("chaturanga-muted", isMuted ? "true" : "false");
+		$("#SoundPreferenceLabel").text(isMuted ? "Sound effects muted" : "Sound effects enabled");
+	});
+	$("#HideControlsButton").on("click", function() {
+		localStorage.setItem("chaturanga-focus", "true");
+	});
+	$("#ShowControlsButton").on("click", function() {
+		localStorage.setItem("chaturanga-focus", "false");
+	});
+	
 	$.ajax({
 		url : "bookXml.xml",
 		cache : false,

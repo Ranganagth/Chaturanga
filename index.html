@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.1.2</a>
+        <a href="versionHist.html" id="versionLink">Version 2.2.0</a>
     </header>
 
     <main id="GameContainer">
@@ -84,6 +84,21 @@
                 </button>
             </div>
 
+            <section class="control-card material-card" aria-label="Captured pieces and material">
+                <div class="captured-row">
+                    <span>White captured</span>
+                    <strong id="WhiteCaptured">—</strong>
+                </div>
+                <div class="captured-row">
+                    <span>Black captured</span>
+                    <strong id="BlackCaptured">—</strong>
+                </div>
+                <div class="material-score">
+                    <span>Material</span>
+                    <strong id="MaterialScore">Even</strong>
+                </div>
+            </section>
+
             <section class="control-card time-control">
                 <label for="ThinkTimeChoice">
                     <span>Thinking time</span>
@@ -110,6 +125,17 @@
                 </span>
             </label>
 
+            <label class="guide-toggle" for="SoundMuted">
+                <span>
+                    <strong>Move sounds</strong>
+                    <small id="SoundPreferenceLabel">Sound effects enabled</small>
+                </span>
+                <span class="switch">
+                    <input type="checkbox" id="SoundMuted">
+                    <span class="switch-track" aria-hidden="true"></span>
+                </span>
+            </label>
+
             <section id="EngineOutput" class="control-card engine-card">
                 <div class="section-heading">
                     <h2>Engine analysis</h2>
@@ -132,6 +158,20 @@
 
             <div id="GameStatus" role="status" aria-live="polite"></div>
 
+            <section class="control-card history-card" aria-label="Move history">
+                <div class="section-heading">
+                    <h2>Move history</h2>
+                    <span id="MoveCounter">0 MOVES</span>
+                </div>
+                <div id="MoveHistory" class="move-history" aria-live="polite"></div>
+                <div class="history-navigation" aria-label="Move navigation">
+                    <button type="button" id="FirstMoveButton" title="First move" aria-label="First move">|&#9664;</button>
+                    <button type="button" id="PreviousMoveButton" title="Previous move" aria-label="Previous move">&#9664;</button>
+                    <button type="button" id="NextMoveButton" title="Next move" aria-label="Next move">&#9654;</button>
+                    <button type="button" id="LastMoveButton" title="Last move" aria-label="Last move">&#9654;|</button>
+                </div>
+            </section>
+
             <details class="fen-panel">
                 <summary>Position (FEN)</summary>
                 <div id="FenInDiv">
@@ -150,6 +190,18 @@
     <button type="button" id="ShowControlsButton" aria-label="Show engine controls" aria-controls="RightColumn" aria-expanded="false">
         <span aria-hidden="true">☰</span> Controls
     </button>
+
+    <dialog id="PromotionDialog" aria-labelledby="PromotionTitle">
+        <form method="dialog">
+            <h2 id="PromotionTitle">Choose promotion</h2>
+            <div class="promotion-options">
+                <button type="button" data-promotion="q">♛<span>Queen</span></button>
+                <button type="button" data-promotion="r">♜<span>Rook</span></button>
+                <button type="button" data-promotion="b">♝<span>Bishop</span></button>
+                <button type="button" data-promotion="n">♞<span>Knight</span></button>
+            </div>
+        </form>
+    </dialog>
 
     <footer>Chaturanga <span>•</span> A classic game, thoughtfully reimagined.</footer>
 

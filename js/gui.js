@@ -2,6 +2,8 @@ var UserMove = {};
 UserMove.from = SQUARES.NO_SQ;
 UserMove.to = SQUARES.NO_SQ;
 var LastMoveTrail = null;
+var MoveRecords = [];
+var PromotionPending = null;
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -37,9 +39,130 @@ function MIRROR120(sq) {
 	return FR2SQ(file,rank);
 }
 
+function PieceSymbol(piece) {
+	var names = {
+		1: "♙", 2: "♘", 3: "♗", 4: "♖", 5: "♕",
+		7: "♟", 8: "♞", 9: "♝", 10: "♜", 11: "♛"
+	};
+	return names[piece] || "";
+}
+
+function UpdateCapturedAndMaterial() {
+	var whiteMissing = 3900 - brd_material[COLOURS.WHITE];
+	var blackMissing = 3900 - brd_material[COLOURS.BLACK];
+	var whiteCaptured = [];
+	var blackCaptured = [];
+	var pieces = [
+		[PIECES.bP, 8, 100], [PIECES.bN, 2, 325], [PIECES.bB, 2, 325],
+		[PIECES.bR, 2, 550], [PIECES.bQ, 1, 1000]
+	];
+	pieces.forEach(function(entry) {
+		for(var i = brd_pceNum[entry[0]]; i < entry[1]; i++) blackCaptured.push(PieceSymbol(entry[0]));
+	});
+	pieces = [
+		[PIECES.wP, 8, 100], [PIECES.wN, 2, 325], [PIECES.wB, 2, 325],
+		[PIECES.wR, 2, 550], [PIECES.wQ, 1, 1000]
+	];
+	pieces.forEach(function(entry) {
+		for(var i = brd_pceNum[entry[0]]; i < entry[1]; i++) whiteCaptured.push(PieceSymbol(entry[0]));
+	});
+	$("#WhiteCaptured").text(whiteCaptured.length ? whiteCaptured.join("") : "—");
+	$("#BlackCaptured").text(blackCaptured.length ? blackCaptured.join("") : "—");
+	var difference = brd_material[COLOURS.WHITE] - brd_material[COLOURS.BLACK];
+	$("#MaterialScore").text(difference == 0 ? "Even" : (difference > 0 ? "White +" + (difference / 100) : "Black +" + (-difference / 100)));
+}
+
+function MoveToSan(move) {
+	if(move & MFLAGCA) return TOSQ(move) == SQUARES.G1 || TOSQ(move) == SQUARES.G8 ? "O-O" : "O-O-O";
+	var piece = brd_pieces[FROMSQ(move)];
+	var capture = CAPTURED(move) || (move & MFLAGEP);
+	var san = "";
+	if(PiecePawn[piece] != BOOL.TRUE) san += PceChar[piece].toUpper();
+	else if(capture) san += String.fromCharCode("a".charCodeAt() + FilesBrd[FROMSQ(move)]);
+	if(capture) san += "x";
+	san += PrSq(TOSQ(move)).replace(/-/, "");
+	var promoted = PROMOTED(move);
+	if(promoted != PIECES.EMPTY) {
+		san += "=" + PceChar[promoted].toUpper();
+	}
+	return san;
+}
+
+function RecordMove(move, san) {
+	if(brd_hisPly <= MoveRecords.length) MoveRecords.length = brd_hisPly - 1;
+	MoveRecords.push({
+		move: move,
+		san: san,
+		from: FROMSQ(move),
+		to: TOSQ(move)
+	});
+	UpdateMoveHistory();
+	UpdateCapturedAndMaterial();
+}
+
+function UpdateMoveHistory() {
+	var html = "";
+	for(var i = 0; i < MoveRecords.length; i += 2) {
+		var white = MoveRecords[i];
+		var black = MoveRecords[i + 1];
+		var currentWhite = brd_hisPly == i + 1 ? " current" : "";
+		var currentBlack = brd_hisPly == i + 2 ? " current" : "";
+		html += '<div class="move-row">';
+		html += "<span>" + (i / 2 + 1) + ".</span>";
+		html += '<button type="button" class="' + currentWhite + '" data-ply="' + (i + 1) + '">' + (white ? white.san : "") + '</button>';
+		html += '<button type="button" class="' + currentBlack + '" data-ply="' + (i + 2) + '">' + (black ? black.san : "") + '</button>';
+		html += "</div>";
+	}
+	$("#MoveHistory").html(html);
+	$("#MoveCounter").text(MoveRecords.length + (MoveRecords.length == 1 ? " MOVE" : " MOVES"));
+	UpdateCapturedAndMaterial();
+	var active = $("#MoveHistory .current").last();
+	if(active.length) active.get(0).scrollIntoView({ block: "nearest" });
+}
+
+function NavigateToPly(target) {
+	if(srch_thinking == BOOL.TRUE) return;
+	target = Math.max(0, Math.min(MoveRecords.length, target));
+	while(brd_hisPly > target) TakeMove();
+	while(brd_hisPly < target) MakeMove(MoveRecords[brd_hisPly].move);
+	brd_ply = 0;
+	SetInitialBoardPieces();
+	$("#currentFenSpan").text(BoardToFen());
+	CheckAndSet();
+	UpdateMoveHistory();
+}
+
+function PlayMoveSound(move) {
+	var status = $("#GameStatus").text();
+	if(status.indexOf("mates") != -1) PlaySound("checkmate");
+	else if(status.indexOf("CHECK") != -1) PlaySound("check");
+	else if(CAPTURED(move) || (move & MFLAGEP)) PlaySound("capture");
+	else PlaySound("move");
+}
+
+var AudioContext = window.AudioContext || window.webkitAudioContext;
+var SoundContext = null;
+
+function PlaySound(kind) {
+	if(localStorage.getItem("chaturanga-muted") == "true" || !AudioContext) return;
+	SoundContext = SoundContext || new AudioContext();
+	var oscillator = SoundContext.createOscillator();
+	var gain = SoundContext.createGain();
+	var settings = kind == "checkmate" ? [110, 0.18] : kind == "check" ? [440, 0.12] : kind == "capture" ? [160, 0.10] : [280, 0.07];
+	oscillator.frequency.value = settings[0];
+	oscillator.type = "sine";
+	gain.gain.setValueAtTime(0.05, SoundContext.currentTime);
+	gain.gain.exponentialRampToValueAtTime(0.001, SoundContext.currentTime + settings[1]);
+	oscillator.connect(gain);
+	gain.connect(SoundContext.destination);
+	oscillator.start();
+	oscillator.stop(SoundContext.currentTime + settings[1]);
+}
+
 $("#SetFen").click(function () {
 	var fenStr = $("#fenIn").val();	
 	ParseFen(fenStr);
+	MoveRecords = [];
 	UserMove.from = SQUARES.NO_SQ;
 	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();		
@@ -48,6 +171,7 @@ $("#SetFen").click(function () {
 	CheckAndSet();	
 	EvalPosition();	
 	//PerftTest(5);
+	UpdateMoveHistory();
 	newGameAjax();	 
 });
 
@@ -135,6 +259,13 @@ function CheckAndSet() {
 	} else {
 		GameController.GameOver = BOOL.TRUE;
 		GameController.GameSaved = BOOL.TRUE; // save the game here
+	}
+	if(MoveRecords.length && brd_hisPly == MoveRecords.length) {
+		var lastRecord = MoveRecords[MoveRecords.length - 1];
+		var status = $("#GameStatus").text();
+		if(status.indexOf("mates") != -1 && lastRecord.san.slice(-1) != "#") lastRecord.san += "#";
+		else if(status.indexOf("CHECK") != -1 && lastRecord.san.slice(-1) != "+") lastRecord.san += "+";
+		UpdateMoveHistory();
 	}
 	//var fenStr = BoardToFen();
 	 $("#currentFenSpan").text(BoardToFen());
@@ -240,8 +371,25 @@ function PreSearch() {
 function MakeUserMove() {
 	if(UserMove.from != SQUARES.NO_SQ && UserMove.to != SQUARES.NO_SQ) {
 		console.log("User Move:" + PrSq(UserMove.from) + PrSq(UserMove.to));
-		
-		var parsed = ParseMove(UserMove.from,UserMove.to);
+
+		GenerateMoves();
+		var hasPromotion = false;
+		for(var index = brd_moveListStart[brd_ply]; index < brd_moveListStart[brd_ply + 1]; ++index) {
+			var candidate = brd_moveList[index];
+			if(FROMSQ(candidate) == UserMove.from && TOSQ(candidate) == UserMove.to && PROMOTED(candidate) != PIECES.EMPTY) {
+				hasPromotion = true;
+				break;
+			}
+		}
+		if(hasPromotion) {
+			PromotionPending = { from: UserMove.from, to: UserMove.to };
+			var dialog = document.getElementById("PromotionDialog");
+			if(dialog && typeof dialog.showModal == "function") dialog.showModal();
+			else CompleteUserPromotion(PIECES.wQ);
+			return;
+		}
+
+		var parsed = ParseMoveWithPromotion(UserMove.from,UserMove.to,PIECES.EMPTY);
 		
 		DeselectSq(UserMove.from);
 		DeselectSq(UserMove.to);
@@ -250,15 +398,42 @@ function MakeUserMove() {
 		console.log("Parsed:" + parsed);
 		
 		if(parsed != NOMOVE) {
+			var san = MoveToSan(parsed);
 			MakeMove(parsed);
-			MoveGUIPiece(parsed);
+			MoveGUIPiece(parsed, san);
 			CheckAndSet();
+			PlayMoveSound(parsed);
 			PreSearch();
 		}
 		
 		UserMove.from = SQUARES.NO_SQ;
 		UserMove.to = SQUARES.NO_SQ; 	
 	}
+}
+
+function CompleteUserPromotion(piece) {
+	if(!PromotionPending) return;
+	var pending = PromotionPending;
+	PromotionPending = null;
+	var desired = PIECES.wQ;
+	if(piece == "r") desired = brd_side == COLOURS.WHITE ? PIECES.wR : PIECES.bR;
+	else if(piece == "b") desired = brd_side == COLOURS.WHITE ? PIECES.wB : PIECES.bB;
+	else if(piece == "n") desired = brd_side == COLOURS.WHITE ? PIECES.wN : PIECES.bN;
+	else desired = brd_side == COLOURS.WHITE ? PIECES.wQ : PIECES.bQ;
+	var parsed = ParseMoveWithPromotion(pending.from, pending.to, desired);
+	DeselectSq(pending.from);
+	DeselectSq(pending.to);
+	ClearMoveGuide();
+	if(parsed != NOMOVE) {
+		var san = MoveToSan(parsed);
+		MakeMove(parsed);
+		MoveGUIPiece(parsed, san);
+		CheckAndSet();
+		PlayMoveSound(parsed);
+		PreSearch();
+	}
+	UserMove.from = SQUARES.NO_SQ;
+	UserMove.to = SQUARES.NO_SQ;
 }
 
 $(document).on('click','.Square', function (e) {	
@@ -288,6 +463,97 @@ $(document).on('click','.Square', function (e) {
 		UserMove.to = clicked;
 		MakeUserMove();
 	}
+});
+
+$(document).on("click", ".Piece", function(e) {
+	e.stopPropagation();
+	if(srch_thinking == BOOL.TRUE || GameController.PlayerSide != brd_side) return;
+	var clicked = parseInt($(this).attr("data-game-square"), 10);
+	if(UserMove.from == SQUARES.NO_SQ) {
+		if(PieceCol[brd_pieces[clicked]] != brd_side) return;
+		UserMove.from = clicked;
+		SetSqSelected(clicked);
+		ShowLegalMoves(clicked);
+		return;
+	}
+	if(clicked == UserMove.from) {
+		DeselectSq(UserMove.from);
+		ClearMoveGuide();
+		UserMove.from = SQUARES.NO_SQ;
+		return;
+	}
+	if(PieceCol[brd_pieces[clicked]] == brd_side) {
+		DeselectSq(UserMove.from);
+		UserMove.from = clicked;
+		SetSqSelected(clicked);
+		ShowLegalMoves(clicked);
+		return;
+	}
+	UserMove.to = clicked;
+	MakeUserMove();
+});
+
+$(document).on("dragstart", ".Piece", function(e) {
+	if(srch_thinking == BOOL.TRUE || GameController.PlayerSide != brd_side) {
+		e.preventDefault();
+		return;
+	}
+	var square = parseInt($(this).attr("data-game-square"), 10);
+	if(PieceCol[brd_pieces[square]] != brd_side) {
+		e.preventDefault();
+		return;
+	}
+	e.originalEvent.dataTransfer.setData("text/plain", String(square));
+});
+
+$(document).on("dragover", ".Square", function(e) {
+	e.preventDefault();
+});
+$(document).on("dragover", ".Piece", function(e) {
+	e.preventDefault();
+});
+
+$(document).on("drop", ".Square", function(e) {
+	e.preventDefault();
+	var from = parseInt(e.originalEvent.dataTransfer.getData("text/plain"), 10);
+	var to = parseInt($(this).attr("data-game-square"), 10);
+	if(GameController.BoardFlipped == BOOL.TRUE) to = MIRROR120(to);
+	UserMove.from = from;
+	UserMove.to = to;
+	MakeUserMove();
+});
+$(document).on("drop", ".Piece", function(e) {
+	e.preventDefault();
+	var from = parseInt(e.originalEvent.dataTransfer.getData("text/plain"), 10);
+	var to = parseInt($(this).attr("data-game-square"), 10);
+	if(GameController.BoardFlipped == BOOL.TRUE) to = MIRROR120(to);
+	UserMove.from = from;
+	UserMove.to = to;
+	MakeUserMove();
+});
+
+var TouchDragFrom = SQUARES.NO_SQ;
+$(document).on("pointerdown", ".Piece", function(e) {
+	if(e.pointerType == "mouse") return;
+	if(srch_thinking == BOOL.TRUE || GameController.PlayerSide != brd_side) return;
+	var square = parseInt($(this).attr("data-game-square"), 10);
+	if(PieceCol[brd_pieces[square]] == brd_side) {
+		TouchDragFrom = square;
+		$(this).setPointerCapture && $(this)[0].setPointerCapture(e.pointerId);
+	}
+});
+$(document).on("pointerup", ".Piece", function(e) {
+	if(TouchDragFrom == SQUARES.NO_SQ || e.pointerType == "mouse") return;
+	var element = document.elementFromPoint(e.clientX, e.clientY);
+	var $square = $(element).closest(".Square");
+	if($square.length) {
+		var to = parseInt($square.attr("data-game-square"), 10);
+		if(GameController.BoardFlipped == BOOL.TRUE) to = MIRROR120(to);
+		UserMove.from = TouchDragFrom;
+		UserMove.to = to;
+		MakeUserMove();
+	}
+	TouchDragFrom = SQUARES.NO_SQ;
 });
 
 function RemoveGUIPiece(sq) {
@@ -332,7 +598,7 @@ function AddGUIPiece(sq,pce,animate) {
 		"class": "Piece " + rankName + " " + fileName + (animate ? " Captured" : ""),
 		alt: "",
 		"data-game-square": sq,
-		draggable: false
+		draggable: true
 	});
 	$("#Board").append(image);
 	if(animate) {
@@ -403,7 +669,7 @@ function DrawMoveTrail() {
 	$("#Board").append(svg);
 }
 
-function MoveGUIPiece(move) {
+function MoveGUIPiece(move, san) {
 	var from = FROMSQ(move);
 	var to = TOSQ(move);
 	
@@ -442,6 +708,7 @@ function MoveGUIPiece(move) {
     }
     
     printGameLine();
+    if(san) RecordMove(move, san);
 }
 
 function DeselectSq(sq) {
@@ -461,12 +728,14 @@ function StartSearch() {
 	SearchPosition(); 	
 	
 	// TODO MakeMove here on internal board and GUI
+	var san = MoveToSan(srch_best);
 	MakeMove(srch_best);
-	MoveGUIPiece(srch_best);	
+	MoveGUIPiece(srch_best, san);
 	$("body").removeClass("engine-thinking");
 	$("#Board").attr("aria-busy", "false");
 	$("#EngineState").text("Ready to play");
 	CheckAndSet();
+	PlayMoveSound(srch_best);
 }
 
 $("#TakeButton").click(function () {	
@@ -477,7 +746,22 @@ $("#TakeButton").click(function () {
 		SetInitialBoardPieces();
 		$("#currentFenSpan").text(BoardToFen());
 		CheckAndSet();
+		UpdateMoveHistory();
 	}
+});
+
+$("#FirstMoveButton").click(function() { NavigateToPly(0); });
+$("#PreviousMoveButton").click(function() { NavigateToPly(brd_hisPly - 1); });
+$("#NextMoveButton").click(function() { NavigateToPly(brd_hisPly + 1); });
+$("#LastMoveButton").click(function() { NavigateToPly(MoveRecords.length); });
+$(document).on("click", "#MoveHistory [data-ply]", function() {
+	NavigateToPly(parseInt($(this).attr("data-ply"), 10));
+});
+
+$("#PromotionDialog [data-promotion]").click(function() {
+	var choice = $(this).attr("data-promotion");
+	document.getElementById("PromotionDialog").close();
+	CompleteUserPromotion(choice);
 });
 
 $("#SearchButton").click(function () {	
@@ -524,6 +808,7 @@ $("#ShowMoveGuide").change(function() {
 
 function NewGame() {
 	ParseFen(START_FEN);
+	MoveRecords = [];
 	UserMove.from = SQUARES.NO_SQ;
 	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();		
@@ -531,6 +816,7 @@ function NewGame() {
 	GameController.PlayerSide = brd_side;
 	CheckAndSet();	
 	GameController.GameSaved = BOOL.FALSE;
+	UpdateMoveHistory();
 }
 
 $("#NewGameButton").click(function () {	

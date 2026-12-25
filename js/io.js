@@ -62,6 +62,10 @@ function PrMove(move) {
 }
 
 function ParseMove(from, to) {
+	return ParseMoveWithPromotion(from, to, PIECES.EMPTY);
+}
+
+function ParseMoveWithPromotion(from, to, desiredPromotion) {
 	
     GenerateMoves();     
    
@@ -73,7 +77,12 @@ function ParseMove(from, to) {
 		if(FROMSQ(Move)==from && TOSQ(Move)==to) {
 			PromPce = PROMOTED(Move);
 			if(PromPce!=PIECES.EMPTY) {
-				if( (PromPce==PIECES.wQ && brd_side==COLOURS.WHITE) || (PromPce==PIECES.bQ && brd_side==COLOURS.BLACK) ) {
+				if(desiredPromotion == PIECES.EMPTY) {
+					if( (PromPce==PIECES.wQ && brd_side==COLOURS.WHITE) || (PromPce==PIECES.bQ && brd_side==COLOURS.BLACK) ) {
+						found = BOOL.TRUE;
+						break;
+					}
+				} else if(PromPce == desiredPromotion) {
 					found = BOOL.TRUE;
 					break;
 				}

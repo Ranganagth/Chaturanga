@@ -1,0 +1,86 @@
+# Chaturanga Enhancement Roadmap
+
+Current version: **2.2.0**
+
+## Versioning rule
+
+- Increment the **patch** version for small UI, accessibility, sound, or usability features.
+- Increment the **minor** version for substantial gameplay systems.
+- Add each completed feature to `versionHist.html`.
+- Mark completed items here with `[x]` and their released version.
+
+## High priority
+
+- [x] Move history panel with algebraic notation and move numbers — 2.2.0
+- [x] First/previous/next/last move navigation — 2.2.0
+- [ ] Game clocks with Blitz, Rapid, and Classical presets
+- [x] Move, capture, check, and checkmate sounds — 2.2.0
+- [x] Sound mute control and saved preference — 2.2.0
+- [x] Promotion picker for queen, rook, bishop, or knight — 2.2.0
+- [ ] Save and load games using PGN
+- [x] Drag-and-drop piece movement — 2.2.0
+- [x] Touch-friendly piece movement — 2.2.0
+- [x] Captured-piece and material-advantage display — 2.2.0
+
+## Core gameplay
+
+- [ ] Human vs engine mode
+- [ ] Local two-player mode
+- [ ] Engine vs engine mode
+- [ ] Beginner through expert difficulty presets
+- [ ] Premoves while the engine is thinking
+- [ ] Undo/takeback confirmation
+- [ ] Opening name and variation detection
+- [ ] Hint action with best-move arrow
+- [ ] Limited hint allowance or cooldown
+
+## Analysis and learning
+
+- [ ] Move evaluation graph
+- [ ] Blunder, mistake, and inaccuracy feedback
+- [ ] Compare played moves with the engine choice
+- [ ] Analysis mode for switching sides and exploring positions
+- [ ] Board arrows and marked squares
+- [ ] Replay completed games move by move
+- [ ] Checkmate, stalemate, and draw result dialog
+
+## Appearance and accessibility
+
+- [ ] Multiple board color themes
+- [ ] Multiple piece sets
+- [ ] Keyboard square navigation
+- [ ] Enter to select/move and Escape to cancel
+- [ ] Full-screen/focus keyboard shortcut
+- [ ] High-contrast board option
+- [ ] Reduced-motion option
+- [ ] Responsive compact controls for small screens
+
+## Persistence and convenience
+
+- [ ] Persist guide, sound, theme, and thinking-time settings
+- [ ] Persist focus-mode preference
+- [ ] Recent-games history
+- [ ] Copy current FEN action
+- [ ] Copy game PGN action
+- [ ] Export and print game notation
+
+## Suggested implementation order
+
+1. Move history and move navigation
+2. Sound and mute control
+3. Promotion picker
+4. Clocks
+5. Drag-and-drop and touch movement
+6. Captured pieces and material score
+7. PGN save/load
+8. Difficulty and game modes
+9. Hints, opening detection, and analysis
+10. Themes, accessibility, and persistence
+
+## Completed
+
+- Move history and move navigation — 2.2.0
+- Move/capture/check/checkmate sounds and mute preference — 2.2.0
+- Promotion picker — 2.2.0
+- Drag/drop and touch movement — 2.2.0
+- Captured pieces and material advantage — 2.2.0

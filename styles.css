@@ -60,7 +60,9 @@ a:focus-visible {
     border-radius: 50%;
     background: rgba(49, 82, 63, 0.12);
     filter: blur(80px);
-    pointer-events: none;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
 }
 
 .topbar {
@@ -785,6 +787,121 @@ select {
 
 #SetFen {
     background: #26372c;
+}
+
+.material-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin-top: 14px;
+}
+
+.captured-row,
+.material-score {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.captured-row span,
+.material-score span {
+    color: var(--muted);
+    font-size: 9px;
+    text-transform: uppercase;
+}
+
+.captured-row strong,
+.material-score strong {
+    color: var(--cream);
+    font-size: 12px;
+}
+
+.material-score {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+}
+
+.history-card {
+    margin-top: 14px;
+}
+
+.move-history {
+    max-height: 150px;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.move-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 1fr;
+    gap: 6px;
+    padding: 4px 2px;
+    border-radius: 6px;
+    color: #aab4ad;
+    font-size: 11px;
+}
+
+.move-row.current {
+    background: rgba(211, 170, 97, 0.10);
+    color: var(--gold-bright);
+}
+
+.move-row button {
+    min-height: 26px;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+}
+
+.history-navigation {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.history-navigation button {
+    min-height: 34px;
+    padding: 0;
+}
+
+#PromotionDialog {
+    width: min(360px, calc(100% - 32px));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    color: var(--cream);
+    background: #1b261f;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+#PromotionDialog::backdrop {
+    background: rgba(6, 10, 8, 0.72);
+}
+
+#PromotionDialog h2 {
+    margin: 0 0 14px;
+    font-family: "Playfair Display", Georgia, serif;
+}
+
+.promotion-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.promotion-options button {
+    display: grid;
+    min-height: 76px;
+    place-items: center;
+    font-size: 32px;
+}
+
+.promotion-options button span {
+    display: block;
+    font-size: 9px;
 }
 
 #CurrentFenDiv {
