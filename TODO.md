@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.3**
+Current version: **2.8.4**
 
 ## Versioning rule
 

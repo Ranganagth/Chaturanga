@@ -60,9 +60,7 @@ a:focus-visible {
     border-radius: 50%;
     background: rgba(49, 82, 63, 0.12);
     filter: blur(80px);
-    pointer-events: auto;
-    touch-action: none;
-    cursor: grab;
+    pointer-events: none;
 }
 
 .topbar {
@@ -136,6 +134,23 @@ a:focus-visible {
 
 .play-area {
     min-width: 0;
+}
+
+@media (min-width: 861px) {
+    .play-area {
+        position: sticky;
+        top: 16px;
+        width: min(100%, calc(100vh - 190px));
+        justify-self: center;
+    }
+
+    #RightColumn {
+        position: sticky;
+        top: 16px;
+        max-height: calc(100vh - 168px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
 }
 
 #CompactHUD,
@@ -757,7 +772,7 @@ select {
 
 .secondary-actions {
     grid-template-columns: 1fr 1fr;
-    margin-top: 14px;
+    margin: 0 0 14px;
 }
 
 #SearchButton {
@@ -1162,6 +1177,7 @@ body.focus-mode #GameContainer {
 }
 
 body.focus-mode .play-area {
+    position: static;
     width: min(100%, calc(100vh - 165px));
 }
 
@@ -1276,6 +1292,18 @@ body.engine-thinking .engine-light {
     #GameContainer {
         grid-template-columns: minmax(0, 590px);
         justify-content: center;
+    }
+
+    @media (min-height: 450px) {
+        body:not(.focus-mode) .play-area {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            width: min(100%, max(220px, calc(100vh - 330px)));
+            justify-self: center;
+            padding: 8px 0;
+            background: #111814;
+        }
     }
 
     #RightColumn {
