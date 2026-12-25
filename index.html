@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.3.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.4.0</a>
     </header>
 
     <main id="GameContainer">
@@ -193,6 +193,17 @@
                     <button type="button" id="LastMoveButton" title="Last move" aria-label="Last move">&#9654;|</button>
                 </div>
             </section>
+
+            <details class="fen-panel pgn-panel">
+                <summary>PGN save and load</summary>
+                <div class="pgn-actions">
+                    <button type="button" id="CopyPgnButton">Copy PGN</button>
+                    <button type="button" id="DownloadPgnButton">Download .pgn</button>
+                </div>
+                <label for="PgnText">PGN</label>
+                <textarea id="PgnText" rows="7" spellcheck="false" placeholder="Paste a PGN here"></textarea>
+                <button type="button" id="LoadPgnButton">Load PGN</button>
+            </details>
 
             <details class="fen-panel">
                 <summary>Position (FEN)</summary>

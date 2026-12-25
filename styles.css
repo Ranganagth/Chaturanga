@@ -960,6 +960,39 @@ select {
     background: rgba(0, 0, 0, 0.18);
 }
 
+.pgn-panel {
+    display: grid;
+}
+
+.pgn-panel label {
+    margin: 12px 0 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.pgn-panel textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    margin-bottom: 8px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--cream);
+    background: rgba(0, 0, 0, 0.18);
+    font-family: monospace;
+    font-size: 10px;
+}
+
+.pgn-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+}
+
 #currentFenSpan {
     display: block;
     margin-top: 6px;

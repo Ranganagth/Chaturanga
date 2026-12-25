@@ -160,6 +160,62 @@ function MoveToSan(move) {
 	return san;
 }
 
+function BuildSan(move) {
+	if(move & MFLAGCA) return TOSQ(move) == SQUARES.G1 || TOSQ(move) == SQUARES.G8 ? "O-O" : "O-O-O";
+	var piece = brd_pieces[FROMSQ(move)];
+	var capture = CAPTURED(move) || (move & MFLAGEP);
+	var san = "";
+	if(PiecePawn[piece] != BOOL.TRUE) {
+		san += PceChar[piece].toUpper();
+		if(PieceKing[piece] != BOOL.TRUE) {
+			var alternatives = [];
+			GenerateMoves();
+			for(var i = brd_moveListStart[brd_ply]; i < brd_moveListStart[brd_ply + 1]; ++i) {
+				var candidate = brd_moveList[i];
+				if(candidate == move || FROMSQ(candidate) == FROMSQ(move) || TOSQ(candidate) != TOSQ(move)) continue;
+				if(brd_pieces[FROMSQ(candidate)] == piece && MakeMove(candidate) == BOOL.TRUE) {
+					alternatives.push(FROMSQ(candidate));
+					TakeMove();
+				}
+			}
+			var fromFile = FilesBrd[FROMSQ(move)];
+			var fromRank = RanksBrd[FROMSQ(move)];
+			if(alternatives.length) {
+				var sameFile = false;
+				var sameRank = false;
+				for(var a = 0; a < alternatives.length; ++a) {
+					if(FilesBrd[alternatives[a]] == fromFile) sameFile = true;
+					if(RanksBrd[alternatives[a]] == fromRank) sameRank = true;
+				}
+				if(!sameFile) san += String.fromCharCode("a".charCodeAt() + fromFile);
+				else if(!sameRank) san += String.fromCharCode("1".charCodeAt() + fromRank);
+				else san += PrSq(FROMSQ(move));
+			}
+		}
+	} else if(capture) {
+		san += String.fromCharCode("a".charCodeAt() + FilesBrd[FROMSQ(move)]);
+	}
+	if(capture) san += "x";
+	san += PrSq(TOSQ(move));
+	var promoted = PROMOTED(move);
+	if(promoted != PIECES.EMPTY) san += "=" + PceChar[promoted].toUpper();
+	if(MakeMove(move) == BOOL.TRUE) {
+		GenerateMoves();
+		var hasReply = false;
+		for(var m = brd_moveListStart[brd_ply]; m < brd_moveListStart[brd_ply + 1]; ++m) {
+			if(MakeMove(brd_moveList[m]) == BOOL.TRUE) {
+				hasReply = true;
+				TakeMove();
+				break;
+			}
+		}
+		var inCheck = SqAttacked(brd_pList[PCEINDEX(Kings[brd_side], 0)], brd_side ^ 1);
+		if(inCheck) san += hasReply ? "+" : "#";
+		TakeMove();
+	}
+	return san;
+}
+
 function RecordMove(move, san) {
 	if(brd_hisPly <= MoveRecords.length) MoveRecords.length = brd_hisPly - 1;
 	MoveRecords.push({
@@ -190,6 +246,113 @@ function UpdateMoveHistory() {
 	UpdateCapturedAndMaterial();
 	var active = $("#MoveHistory .current").last();
 	if(active.length) active.get(0).scrollIntoView({ block: "nearest" });
+}
+
+function ExportPgn() {
+	var today = new Date();
+	var date = today.getFullYear() + "." +
+		String(today.getMonth() + 1).padStart(2, "0") + "." +
+		String(today.getDate()).padStart(2, "0");
+	var headers =
+		'[Event "Casual Game"]\n' +
+		'[Site "Chaturanga"]\n' +
+		'[Date "' + date + '"]\n' +
+		'[Round "1"]\n' +
+		'[White "Player"]\n' +
+		'[Black "Chaturanga Engine"]\n' +
+		'[Result "*"]\n';
+	var movetext = "";
+	for(var i = 0; i < MoveRecords.length; i += 2) {
+		movetext += (i / 2 + 1) + ". ";
+		if(MoveRecords[i]) movetext += MoveRecords[i].san + " ";
+		if(MoveRecords[i + 1]) movetext += MoveRecords[i + 1].san + " ";
+	}
+	if(GameController.GameOver == BOOL.TRUE) {
+		var status = $("#GameStatus").text();
+		if(status.indexOf("black mates") != -1) movetext += "1-0 ";
+		else if(status.indexOf("white mates") != -1) movetext += "0-1 ";
+		else movetext += "1/2-1/2 ";
+	} else {
+		movetext += "* ";
+	}
+	return headers + '\n' + $.trim(movetext);
+}
+
+function ExtractPgnMovetext(pgn) {
+	pgn = pgn.replace(/\[[^\]]*\][\r\n]*/g, "");
+	pgn = pgn.replace(/\{[^}]*\}/g, " ").replace(/\([^)]*\)/g, " ");
+	pgn = pgn.replace(/(\d+\.(\.\.)?)/g, " ");
+	pgn = pgn.replace(/\s+(1-0|0-1|1\/2-1\/2|\*)\s*$/g, " ");
+	return $.trim(pgn).split(/\s+/).filter(function(token) { return token.length > 0; });
+}
+
+function ParsePgnHeader(pgn, name) {
+	var match = pgn.match(new RegExp('\\[' + name + '\\s+"([^"]*)"', "i"));
+	return match ? match[1] : null;
+}
+
+function ParsePgnMove(token) {
+	token = token.replace(/[!?]+$/g, "").replace(/[+#]+$/g, "");
+	if(token == "0-0" || token == "O-O") token = "O-O";
+	if(token == "0-0-0" || token == "O-O-O") token = "O-O-O";
+	if(/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(token)) {
+		var from = SqFromAlg(token.substr(0, 2));
+		var to = SqFromAlg(token.substr(2, 2));
+		if(token.length == 5) {
+			var promotedChar = token.charAt(4).toLower();
+			var promotion = promotedChar == "n" ? (brd_side == COLOURS.WHITE ? PIECES.wN : PIECES.bN)
+				: promotedChar == "r" ? (brd_side == COLOURS.WHITE ? PIECES.wR : PIECES.bR)
+				: promotedChar == "b" ? (brd_side == COLOURS.WHITE ? PIECES.wB : PIECES.bB)
+				: (brd_side == COLOURS.WHITE ? PIECES.wQ : PIECES.bQ);
+			return ParseMoveWithPromotion(from, to, promotion);
+		}
+		return ParseMove(from, to);
+	}
+	GenerateMoves();
+	for(var i = brd_moveListStart[brd_ply]; i < brd_moveListStart[brd_ply + 1]; ++i) {
+		var move = brd_moveList[i];
+		var san = BuildSan(move);
+		if(san.replace(/[+#]+$/g, "") == token) {
+			if(MakeMove(move) == BOOL.TRUE) {
+				TakeMove();
+				return move;
+			}
+		}
+	}
+	return NOMOVE;
+}
+
+function LoadPgn(pgn) {
+	if(!pgn || !$.trim(pgn)) {
+		$("#GameStatus").text("PGN is empty");
+		return BOOL.FALSE;
+	}
+	var fen = ParsePgnHeader(pgn, "FEN") || START_FEN;
+	ParseFen(fen);
+	MoveRecords = [];
+	UserMove.from = SQUARES.NO_SQ;
+	UserMove.to = SQUARES.NO_SQ;
+	PrintBoard();
+	SetInitialBoardPieces();
+	GameController.PlayerSide = brd_side;
+	GameController.GameOver = BOOL.FALSE;
+	var tokens = ExtractPgnMovetext(pgn);
+	for(var i = 0; i < tokens.length; ++i) {
+		var move = ParsePgnMove(tokens[i]);
+		if(move == NOMOVE) {
+			$("#GameStatus").text("PGN error at move " + (i + 1) + ": " + tokens[i]);
+			return BOOL.FALSE;
+		}
+		var san = BuildSan(move);
+		MakeMove(move);
+		MoveGUIPiece(move, san);
+		CheckAndSet();
+	}
+	ConfigureClock($("#ClockPreset").val());
+	UpdateMoveHistory();
+	$("#PgnText").val(pgn);
+	$("#GameStatus").text("PGN loaded — " + tokens.length + " moves");
+	return BOOL.TRUE;
 }
 
 function NavigateToPly(target) {
@@ -833,6 +996,38 @@ $("#NextMoveButton").click(function() { NavigateToPly(brd_hisPly + 1); });
 $("#LastMoveButton").click(function() { NavigateToPly(MoveRecords.length); });
 $(document).on("click", "#MoveHistory [data-ply]", function() {
 	NavigateToPly(parseInt($(this).attr("data-ply"), 10));
+});
+
+$("#CopyPgnButton").click(function() {
+	var pgn = ExportPgn();
+	$("#PgnText").val(pgn);
+	if(navigator.clipboard && navigator.clipboard.writeText) {
+		navigator.clipboard.writeText(pgn).then(function() {
+			$("#GameStatus").text("PGN copied");
+		});
+	} else {
+		$("#PgnText").select();
+		document.execCommand("copy");
+		$("#GameStatus").text("PGN copied");
+	}
+});
+
+$("#DownloadPgnButton").click(function() {
+	var pgn = ExportPgn();
+	$("#PgnText").val(pgn);
+	var blob = new Blob([pgn], { type: "application/x-chess-pgn;charset=utf-8" });
+	var url = URL.createObjectURL(blob);
+	var link = document.createElement("a");
+	link.href = url;
+	link.download = "chaturanga-game.pgn";
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	URL.revokeObjectURL(url);
+});
+
+$("#LoadPgnButton").click(function() {
+	LoadPgn($("#PgnText").val());
 });
 
 $("#PromotionDialog [data-promotion]").click(function() {

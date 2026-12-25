@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.3.0**
+Current version: **2.4.0**
 
 ## Versioning rule
 
@@ -17,7 +17,7 @@ Current version: **2.3.0**
 - [x] Move, capture, check, and checkmate sounds — 2.2.0
 - [x] Sound mute control and saved preference — 2.2.0
 - [x] Promotion picker for queen, rook, bishop, or knight — 2.2.0
-- [ ] Save and load games using PGN
+- [x] Save and load games using PGN — 2.4.0
 - [x] Drag-and-drop piece movement — 2.2.0
 - [x] Touch-friendly piece movement — 2.2.0
 - [x] Captured-piece and material-advantage display — 2.2.0
@@ -85,3 +85,4 @@ Current version: **2.3.0**
 - Drag/drop and touch movement — 2.2.0
 - Captured pieces and material advantage — 2.2.0
 - Game clocks with Blitz, Rapid, and Classical presets — 2.3.0
+- Save and load games using PGN — 2.4.0
