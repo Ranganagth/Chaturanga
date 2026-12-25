@@ -1,9 +1,35 @@
 var UserMove = {};
 UserMove.from = SQUARES.NO_SQ;
 UserMove.to = SQUARES.NO_SQ;
+var LastMoveTrail = null;
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
+
+function SyncCompactHUD() {
+	$("#CompactBest").text($("#BestOut").text());
+	$("#CompactDepth").text($("#DepthOut").text());
+	$("#CompactScore").text($("#ScoreOut").text());
+	$("#CompactTime").text($("#TimeOut").text());
+	var status = $("#GameStatus").text();
+	$("#CompactStatus").text(status).toggleClass("is-warning", status.indexOf("CHECK") != -1 || status.indexOf("GAME OVER") != -1);
+}
+
+function SetFocusMode(enabled) {
+	enabled = !!enabled;
+	$("body").toggleClass("focus-mode", enabled);
+	$("#ShowControlsButton").attr("aria-expanded", enabled ? "false" : "true");
+	$("#RightColumn").attr("aria-hidden", enabled ? "true" : "false");
+	SyncCompactHUD();
+}
+
+$("#HideControlsButton").click(function() {
+	SetFocusMode(BOOL.TRUE);
+});
+
+$("#ShowControlsButton").click(function() {
+	SetFocusMode(BOOL.FALSE);
+});
 
 function MIRROR120(sq) {
 	var file = MirrorFiles[FilesBrd[sq]];
@@ -14,6 +40,8 @@ function MIRROR120(sq) {
 $("#SetFen").click(function () {
 	var fenStr = $("#fenIn").val();	
 	ParseFen(fenStr);
+	UserMove.from = SQUARES.NO_SQ;
+	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();		
 	SetInitialBoardPieces();	
 	GameController.PlayerSide = brd_side;	
@@ -75,16 +103,14 @@ function CheckResult() {
 }
 
 function ClickedSquare(pageX, pageY) {
-	var position = $("#Board").position();
-	console.log("Piece clicked at " + pageX + "," + pageY + " board top:" + position.top + " board left:" + position.left);
+	var boardOffset = $("#Board").offset();
+	var boardWidth = $("#Board").width();
+	var boardHeight = $("#Board").height();
+	var relativeX = pageX - boardOffset.left;
+	var relativeY = pageY - boardOffset.top;
 	
-	var workedX = Math.floor(position.left);
-	var workedY = Math.floor(position.top);
-	var pageX = Math.floor(pageX);
-	var pageY = Math.floor(pageY);
-	
-	var file = Math.floor((pageX-workedX) / 60);
-	var rank = 7 - Math.floor((pageY-workedY) / 60);
+	var file = Math.min(7, Math.max(0, Math.floor(relativeX / boardWidth * 8)));
+	var rank = Math.min(7, Math.max(0, 7 - Math.floor(relativeY / boardHeight * 8)));
 	
 	var sq = FR2SQ(file,rank);
 	
@@ -93,32 +119,120 @@ function ClickedSquare(pageX, pageY) {
 		sq = MIRROR120(sq);
 	}
 	
-	console.log("WorkedX: " + workedX + " WorkedY:" + workedY + " File:" + file + " Rank:" + rank);
+	console.log("Clicked board position File:" + file + " Rank:" + rank);
 	console.log("clicked:" + PrSq(sq));	
-	
-	SetSqSelected(sq); // must go here before mirror
 	
 	return sq;
 
 }
 
 function CheckAndSet() {
-	if(CheckResult() != BOOL.TRUE) {
+	var gameEnded = CheckResult();
+	var checkState = UpdateCheckIndicators();
+	if(gameEnded != BOOL.TRUE) {
 		GameController.GameOver = BOOL.FALSE;
-		$("#GameStatus").text('');		
+		$("#GameStatus").text(checkState.inCheck ? "CHECK — " + (brd_side == COLOURS.WHITE ? "White" : "Black") + " king" : "");
 	} else {
 		GameController.GameOver = BOOL.TRUE;
 		GameController.GameSaved = BOOL.TRUE; // save the game here
 	}
 	//var fenStr = BoardToFen();
 	 $("#currentFenSpan").text(BoardToFen());
+	 SyncCompactHUD();
+}
+
+function AddChecker(checkers, sq, piece, side) {
+	if(PieceCol[brd_pieces[sq]] == side && brd_pieces[sq] == piece) {
+		checkers.push(sq);
+	}
+}
+
+function FindCheckingPieces(kingSquare, attackingSide) {
+	var checkers = [];
+	var index;
+	var target;
+	var piece;
+	var direction;
+
+	if(attackingSide == COLOURS.WHITE) {
+		AddChecker(checkers, kingSquare - 11, PIECES.wP, attackingSide);
+		AddChecker(checkers, kingSquare - 9, PIECES.wP, attackingSide);
+	} else {
+		AddChecker(checkers, kingSquare + 11, PIECES.bP, attackingSide);
+		AddChecker(checkers, kingSquare + 9, PIECES.bP, attackingSide);
+	}
+
+	for(index = 0; index < KnDir.length; ++index) {
+		target = kingSquare + KnDir[index];
+		piece = brd_pieces[target];
+		if(PieceKnight[piece] == BOOL.TRUE && PieceCol[piece] == attackingSide) checkers.push(target);
+	}
+
+	for(index = 0; index < KiDir.length; ++index) {
+		target = kingSquare + KiDir[index];
+		piece = brd_pieces[target];
+		if(PieceKing[piece] == BOOL.TRUE && PieceCol[piece] == attackingSide) checkers.push(target);
+	}
+
+	for(index = 0; index < RkDir.length; ++index) {
+		direction = RkDir[index];
+		target = kingSquare + direction;
+		while(brd_pieces[target] != SQUARES.OFFBOARD) {
+			piece = brd_pieces[target];
+			if(piece != PIECES.EMPTY) {
+				if(PieceRookQueen[piece] == BOOL.TRUE && PieceCol[piece] == attackingSide) checkers.push(target);
+				break;
+			}
+			target += direction;
+		}
+	}
+
+	for(index = 0; index < BiDir.length; ++index) {
+		direction = BiDir[index];
+		target = kingSquare + direction;
+		while(brd_pieces[target] != SQUARES.OFFBOARD) {
+			piece = brd_pieces[target];
+			if(piece != PIECES.EMPTY) {
+				if(PieceBishopQueen[piece] == BOOL.TRUE && PieceCol[piece] == attackingSide) checkers.push(target);
+				break;
+			}
+			target += direction;
+		}
+	}
+
+	return checkers.filter(function(square, position) {
+		return checkers.indexOf(square) == position;
+	});
+}
+
+function UpdateCheckIndicators() {
+	$(".Square.CheckedKing, .Piece.CheckingPiece, .Piece.CheckedKingPiece").removeClass("CheckedKing CheckingPiece CheckedKingPiece");
+	var kingSquare = brd_pList[PCEINDEX(Kings[brd_side], 0)];
+	var inCheck = SqAttacked(kingSquare, brd_side ^ 1) == BOOL.TRUE;
+	var checkers = inCheck ? FindCheckingPieces(kingSquare, brd_side ^ 1) : [];
+
+	if(inCheck) {
+		$(".Square[data-game-square='" + DisplaySquare(kingSquare) + "']").addClass("CheckedKing");
+		$(".Piece[data-game-square='" + kingSquare + "']").addClass("CheckedKingPiece");
+		checkers.forEach(function(square) {
+			$(".Piece[data-game-square='" + square + "']").addClass("CheckingPiece");
+		});
+	}
+
+	return { inCheck: inCheck, checkers: checkers, kingSquare: kingSquare };
 }
 
 function PreSearch() {
 		
 		if(GameController.GameOver != BOOL.TRUE) {				
 			srch_thinking = BOOL.TRUE;
-			$('#ThinkingImageDiv').append('<image src="images/think3.png" id="ThinkingPng"/>')
+			ClearMoveGuide();
+			$(".Square.SqSelected").removeClass("SqSelected");
+			UserMove.from = SQUARES.NO_SQ;
+			UserMove.to = SQUARES.NO_SQ;
+			$("body").addClass("engine-thinking");
+			$("#Board").attr("aria-busy", "true");
+			$("#EngineState").text("Thinking…");
 			setTimeout( function() {StartSearch(); }, 200);
 		}
 }
@@ -131,6 +245,7 @@ function MakeUserMove() {
 		
 		DeselectSq(UserMove.from);
 		DeselectSq(UserMove.to);
+		ClearMoveGuide();
 		
 		console.log("Parsed:" + parsed);
 		
@@ -146,150 +261,195 @@ function MakeUserMove() {
 	}
 }
 
-$(document).on('click','.Piece', function (e) {	
-	console.log("Piece Click");
-	if(srch_thinking == BOOL.FALSE && GameController.PlayerSide == brd_side) {
-		if(UserMove.from == SQUARES.NO_SQ) 
-			UserMove.from = ClickedSquare(e.pageX, e.pageY);
-		else 
-			UserMove.to = ClickedSquare(e.pageX, e.pageY);	
-		
-		MakeUserMove();	
-	}	
-});
-
 $(document).on('click','.Square', function (e) {	
 	console.log("Square Click");
-	if(srch_thinking == BOOL.FALSE && GameController.PlayerSide == brd_side && UserMove.from != SQUARES.NO_SQ) {
-		UserMove.to = ClickedSquare(e.pageX, e.pageY);
+	if(srch_thinking == BOOL.FALSE && GameController.PlayerSide == brd_side) {
+		var clicked = ClickedSquare(e.pageX, e.pageY);
+		if(UserMove.from == SQUARES.NO_SQ) {
+			if(PieceCol[brd_pieces[clicked]] != brd_side) return;
+			UserMove.from = clicked;
+			SetSqSelected(clicked);
+			ShowLegalMoves(clicked);
+			return;
+		}
+		if(clicked == UserMove.from) {
+			DeselectSq(UserMove.from);
+			ClearMoveGuide();
+			UserMove.from = SQUARES.NO_SQ;
+			return;
+		}
+		if(PieceCol[brd_pieces[clicked]] == brd_side) {
+			DeselectSq(UserMove.from);
+			UserMove.from = clicked;
+			SetSqSelected(clicked);
+			ShowLegalMoves(clicked);
+			return;
+		}
+		UserMove.to = clicked;
 		MakeUserMove();
 	}
 });
 
 function RemoveGUIPiece(sq) {
-	//console.log("remove on:" + PrSq(sq));
-	$( ".Piece" ).each(function( index ) {
-		 //console.log( "Picture:" + index + ": " + $(this).position().top + "," + $(this).position().left );
-		 if( (RanksBrd[sq] == 7 - Math.round($(this).position().top/60)) && (FilesBrd[sq] == Math.round($(this).position().left/60)) ){		
-		 	//console.log( "Picture:" + index + ": " + $(this).position().top + "," + $(this).position().left );	
-			$(this).remove();			
-		 }
-		});
+	var $piece = $(".Piece[data-game-square='" + sq + "']");
+	$piece.addClass("Captured");
+	setTimeout(function() {
+		$piece.remove();
+	}, 200);
 }
 
-function AddGUIPiece(sq,pce) {	
-	var rank = RanksBrd[sq];
-	var file = FilesBrd[sq];
+function DisplaySquare(sq) {
+	return GameController.BoardFlipped == BOOL.TRUE ? MIRROR120(sq) : sq;
+}
+
+function ClearMoveGuide() {
+	$(".Square.LegalMove, .Square.LegalCapture").removeClass("LegalMove LegalCapture");
+}
+
+function ShowLegalMoves(from) {
+	ClearMoveGuide();
+	if(!$("#ShowMoveGuide").prop("checked")) return;
+
+	GenerateMoves();
+	for(var moveNum = brd_moveListStart[brd_ply]; moveNum < brd_moveListStart[brd_ply + 1]; ++moveNum) {
+		var move = brd_moveList[moveNum];
+		if(FROMSQ(move) != from || MakeMove(move) == BOOL.FALSE) continue;
+		TakeMove();
+		var moveClass = (CAPTURED(move) || (move & MFLAGEP)) ? "LegalCapture" : "LegalMove";
+		$(".Square[data-game-square='" + DisplaySquare(TOSQ(move)) + "']").addClass(moveClass);
+	}
+}
+
+function AddGUIPiece(sq,pce,animate) {
+	var displaySq = DisplaySquare(sq);
+	var rank = RanksBrd[displaySq];
+	var file = FilesBrd[displaySq];
 	var rankName = "rank" + (rank + 1);	
 	var fileName = "file" + (file + 1);	
-	pieceFileName = "images/" + SideChar[PieceCol[pce]] + PceChar[pce].toUpperCase() + ".png";
-	imageString = "<image src=\"" + pieceFileName + "\" class=\"Piece clickElement " + rankName + " " + fileName + "\"/>";
-	//console.log("add on " + imageString);
-	$("#Board").append(imageString);
+	var pieceFileName = "images/" + SideChar[PieceCol[pce]] + PceChar[pce].toUpperCase() + ".png";
+	var image = $("<img>", {
+		src: pieceFileName,
+		"class": "Piece " + rankName + " " + fileName + (animate ? " Captured" : ""),
+		alt: "",
+		"data-game-square": sq,
+		draggable: false
+	});
+	$("#Board").append(image);
+	if(animate) {
+		window.requestAnimationFrame(function() {
+			image.removeClass("Captured");
+		});
+	}
+	return image;
+}
+
+function PositionGUIPiece($piece, gameSquare, animate) {
+	var displaySq = DisplaySquare(gameSquare);
+	var rankName = "rank" + (RanksBrd[displaySq] + 1);
+	var fileName = "file" + (FilesBrd[displaySq] + 1);
+	if(animate) {
+		$piece.addClass("Moving");
+	}
+	$piece.removeClass(function(index, className) {
+		return (className.match(/(^|\s)(rank|file)\d+/g) || []).join(" ");
+	});
+	$piece.addClass(rankName + " " + fileName).attr("data-game-square", gameSquare);
+	if(animate) {
+		setTimeout(function() {
+			$piece.removeClass("Moving");
+		}, 290);
+	}
+	return $piece;
+}
+
+function AnimateGUIPiece(from, to) {
+	var $piece = $(".Piece[data-game-square='" + from + "']").first();
+	PositionGUIPiece($piece, to, BOOL.TRUE);
+}
+
+function MarkLastMove(from, to) {
+	$(".Square.LastMove").removeClass("LastMove");
+	$(".Square[data-game-square='" + DisplaySquare(from) + "'], .Square[data-game-square='" + DisplaySquare(to) + "']")
+		.addClass("LastMove");
+	LastMoveTrail = { from: from, to: to };
+	DrawMoveTrail();
+}
+
+function TrailPoint(sq) {
+	var displaySq = DisplaySquare(sq);
+	return {
+		x: FilesBrd[displaySq] * 12.5 + 6.25,
+		y: (7 - RanksBrd[displaySq]) * 12.5 + 6.25
+	};
+}
+
+function DrawMoveTrail() {
+	$(".MoveTrail").remove();
+	if(!LastMoveTrail) return;
+
+	var from = TrailPoint(LastMoveTrail.from);
+	var to = TrailPoint(LastMoveTrail.to);
+	var namespace = "http://www.w3.org/2000/svg";
+	var svg = document.createElementNS(namespace, "svg");
+	var line = document.createElementNS(namespace, "line");
+	svg.setAttribute("viewBox", "0 0 100 100");
+	svg.setAttribute("preserveAspectRatio", "none");
+	svg.setAttribute("class", "MoveTrail");
+	line.setAttribute("x1", from.x);
+	line.setAttribute("y1", from.y);
+	line.setAttribute("x2", to.x);
+	line.setAttribute("y2", to.y);
+	svg.appendChild(line);
+	$("#Board").append(svg);
 }
 
 function MoveGUIPiece(move) {
 	var from = FROMSQ(move);
 	var to = TOSQ(move);
 	
-	var flippedFrom = from;
-	var flippedTo = to;
-	var epWhite = -10;
-	var epBlack = 10;
-	
-	if(GameController.BoardFlipped == BOOL.TRUE) {
-		flippedFrom = MIRROR120(from);
-		flippedTo = MIRROR120(to);
-		epWhite = 10;
-		epBlack = -10;
-	}
-	
 	if(move & MFLAGEP) {	
-		var epRemove;			
+		var epRemove;
 		if(brd_side == COLOURS.BLACK) {
-			epRemove = flippedTo + epWhite;
+			epRemove = to - 10;
 		} else {
-			epRemove = flippedTo + epBlack;
+			epRemove = to + 10;
 		}
 		console.log("en pas removing from " + PrSq(epRemove));
 		RemoveGUIPiece(epRemove);
 	} else if(CAPTURED(move)) {
-		RemoveGUIPiece(flippedTo);
+		RemoveGUIPiece(to);
 	}
 	
-	var rank = RanksBrd[flippedTo];
-	var file = FilesBrd[flippedTo];
-	var rankName = "rank" + (rank + 1);	
-	var fileName = "file" + (file + 1);
-	
-	/*if(GameController.BoardFlipped == BOOL.TRUE) {
-		rankName += "flip";
-		fileName += "flip";
-	}*/
-	
-	$( ".Piece" ).each(function( index ) {
-     //console.log( "Picture:" + index + ": " + $(this).position().top + "," + $(this).position().left );
-     if( (RanksBrd[flippedFrom] == 7 - Math.round($(this).position().top/60)) && (FilesBrd[flippedFrom] == Math.round($(this).position().left/60)) ){
-     	//console.log("Setting pic ff:" + FilesBrd[from] + " rf:" + RanksBrd[from] + " tf:" + FilesBrd[to] + " rt:" + RanksBrd[to]);
-     	$(this).removeClass();
-     	$(this).addClass("Piece clickElement " + rankName + " " + fileName);     
-     }
-    });
+	AnimateGUIPiece(from, to);
+	MarkLastMove(from, to);
     
     if(move & MFLAGCA) {  
-    	if(GameController.BoardFlipped == BOOL.TRUE) {  	
-			switch (to) {
-				case SQUARES.G1: RemoveGUIPiece(MIRROR120(SQUARES.H1));AddGUIPiece(MIRROR120(SQUARES.F1),PIECES.wR); break;
-				case SQUARES.C1: RemoveGUIPiece(MIRROR120(SQUARES.A1));AddGUIPiece(MIRROR120(SQUARES.D1),PIECES.wR); break;
-				case SQUARES.G8: RemoveGUIPiece(MIRROR120(SQUARES.H8));AddGUIPiece(MIRROR120(SQUARES.F8),PIECES.bR); break;
-				case SQUARES.C8: RemoveGUIPiece(MIRROR120(SQUARES.A8));AddGUIPiece(MIRROR120(SQUARES.D8),PIECES.bR); break;    			
-			}  
-		} else {
-			switch (to) {
-				case SQUARES.G1: RemoveGUIPiece(SQUARES.H1);AddGUIPiece(SQUARES.F1,PIECES.wR); break;
-				case SQUARES.C1: RemoveGUIPiece(SQUARES.A1);AddGUIPiece(SQUARES.D1,PIECES.wR); break;
-				case SQUARES.G8: RemoveGUIPiece(SQUARES.H8);AddGUIPiece(SQUARES.F8,PIECES.bR); break;
-				case SQUARES.C8: RemoveGUIPiece(SQUARES.A8);AddGUIPiece(SQUARES.D8,PIECES.bR); break;    			
-			}  
-		}  	
+		switch (to) {
+			case SQUARES.G1: AnimateGUIPiece(SQUARES.H1, SQUARES.F1); break;
+			case SQUARES.C1: AnimateGUIPiece(SQUARES.A1, SQUARES.D1); break;
+			case SQUARES.G8: AnimateGUIPiece(SQUARES.H8, SQUARES.F8); break;
+			case SQUARES.C8: AnimateGUIPiece(SQUARES.A8, SQUARES.D8); break;
+		}
     }
     var prom = PROMOTED(move);
     console.log("PromPce:" + prom);
     if(prom != PIECES.EMPTY) {
-		console.log("prom removing from " + PrSq(flippedTo));
-    	RemoveGUIPiece(flippedTo);
-    	AddGUIPiece(flippedTo,prom);
+		console.log("promoting on " + PrSq(to));
+		setTimeout(function() {
+			$(".Piece[data-game-square='" + to + "']").remove();
+			AddGUIPiece(to, prom, BOOL.TRUE);
+		}, 300);
     }
     
     printGameLine();
 }
 
 function DeselectSq(sq) {
-
-	if(GameController.BoardFlipped == BOOL.TRUE) {
-		sq = MIRROR120(sq);
-	}
-	
-	$( ".Square" ).each(function( index ) {     
-     if( (RanksBrd[sq] == 7 - Math.round($(this).position().top/60)) && (FilesBrd[sq] == Math.round($(this).position().left/60)) ){     	
-     	$(this).removeClass('SqSelected');    
-     }
-    });
+	$(".Square[data-game-square='" + DisplaySquare(sq) + "']").removeClass("SqSelected");
 }
 
 function SetSqSelected(sq) {
-	
-	if(GameController.BoardFlipped == BOOL.TRUE) {
-		sq = MIRROR120(sq);
-	}
-	
-	$( ".Square" ).each(function( index ) {    
-	//console.log("Looking Sq Selected RanksBrd[sq] " + RanksBrd[sq] + " FilesBrd[sq] " + FilesBrd[sq] + " position " + Math.round($(this).position().left/60) + "," + Math.round($(this).position().top/60));	
-     if( (RanksBrd[sq] == 7 - Math.round($(this).position().top/60)) && (FilesBrd[sq] == Math.round($(this).position().left/60)) ){   
-		//console.log("Setting Selected Sq");
-     	$(this).addClass('SqSelected');    
-     }
-    });
+	$(".Square[data-game-square='" + DisplaySquare(sq) + "']").addClass("SqSelected");
 }
 
 function StartSearch() {
@@ -303,7 +463,9 @@ function StartSearch() {
 	// TODO MakeMove here on internal board and GUI
 	MakeMove(srch_best);
 	MoveGUIPiece(srch_best);	
-	$('#ThinkingPng').remove();
+	$("body").removeClass("engine-thinking");
+	$("#Board").attr("aria-busy", "false");
+	$("#EngineState").text("Ready to play");
 	CheckAndSet();
 }
 
@@ -314,6 +476,7 @@ $("#TakeButton").click(function () {
 		brd_ply = 0;
 		SetInitialBoardPieces();
 		$("#currentFenSpan").text(BoardToFen());
+		CheckAndSet();
 	}
 });
 
@@ -325,11 +488,44 @@ $("#SearchButton").click(function () {
 $("#FlipButton").click(function () {	
 	GameController.BoardFlipped ^= 1;
 	console.log("Flipped:" + GameController.BoardFlipped);
-	SetInitialBoardPieces();
+	var $boardFrame = $(".board-frame");
+	var $engineHeading = $(".board-heading:not(.player-white)");
+	var $humanHeading = $(".board-heading.player-white");
+	if(GameController.BoardFlipped == BOOL.TRUE) {
+		$boardFrame.before($humanHeading);
+		$boardFrame.after($engineHeading);
+	} else {
+		$boardFrame.before($engineHeading);
+		$boardFrame.after($humanHeading);
+	}
+	$(".Square.SqSelected, .Square.LastMove").removeClass("SqSelected LastMove");
+	ClearMoveGuide();
+	$(".Piece").each(function() {
+		PositionGUIPiece($(this), parseInt($(this).attr("data-game-square"), 10), BOOL.TRUE);
+	});
+	DrawMoveTrail();
+	UpdateCheckIndicators();
+	if(LastMoveTrail) {
+		$(".Square[data-game-square='" + DisplaySquare(LastMoveTrail.from) + "'], .Square[data-game-square='" + DisplaySquare(LastMoveTrail.to) + "']")
+			.addClass("LastMove");
+	}
+	if(UserMove.from != SQUARES.NO_SQ) {
+		SetSqSelected(UserMove.from);
+		ShowLegalMoves(UserMove.from);
+	}
+});
+
+$("#ShowMoveGuide").change(function() {
+	ClearMoveGuide();
+	if(UserMove.from != SQUARES.NO_SQ) {
+		ShowLegalMoves(UserMove.from);
+	}
 });
 
 function NewGame() {
 	ParseFen(START_FEN);
+	UserMove.from = SQUARES.NO_SQ;
+	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();		
 	SetInitialBoardPieces();
 	GameController.PlayerSide = brd_side;
@@ -353,25 +549,22 @@ function newGameAjax() {
 }
 
 function initBoardSquares() {
-
-	
 	var light = 0;
 	var rankName;
 	var fileName;
 	var divString;
 	var lightString;
 	var lastLight=0;
-	
+	$(".Square").remove();
 	for(rankIter = RANKS.RANK_8; rankIter >= RANKS.RANK_1; rankIter--) {	
 		light = lastLight ^ 1;
 		lastLight ^= 1;
 		rankName = "rank" + (rankIter + 1);			
 		for(fileIter = FILES.FILE_A; fileIter <= FILES.FILE_H; fileIter++) {			
-		    fileName = "file" + (fileIter + 1); 
+		    fileName = "file" + (fileIter + 1);
 		    if(light==0) lightString="Light";
 			else lightString="Dark";
-			divString = "<div class=\"Square clickElement " + rankName + " " + fileName + " " + lightString + "\"/>";
-			//console.log(divString);
+			divString = "<div class=\"Square clickElement " + rankName + " " + fileName + " " + lightString + "\" data-game-square=\"" + FR2SQ(fileIter, rankIter) + "\" role=\"gridcell\" aria-label=\"" + PrSq(FR2SQ(fileIter, rankIter)) + "\"/>";
 			light ^= 1;
 			$("#Board").append(divString);
 		}
@@ -399,23 +592,14 @@ function SetInitialBoardPieces() {
 		
 		pce = brd_pieces[sq120]; // crucial here
 		
-		if(GameController.BoardFlipped == BOOL.TRUE) {
-			sq120 = MIRROR120(sq120);
-		}
-		
-		file = FilesBrd[sq120];
-		rank = RanksBrd[sq120];
-		
-		
 		if(pce>=PIECES.wP && pce<=PIECES.bK) {				
-			rankName = "rank" + (rank + 1);	
-			fileName = "file" + (file + 1);
-			
-			pieceFileName = "images/" + SideChar[PieceCol[pce]] + PceChar[pce].toUpperCase() + ".png";
-			imageString = "<image src=\"" + pieceFileName + "\" class=\"Piece " + rankName + " " + fileName + "\"/>";
-			//console.log(imageString);
-			$("#Board").append(imageString);
+			AddGUIPiece(sq120, pce);
 		}
 	}
+	$(".Square.LastMove, .Square.SqSelected").removeClass("LastMove SqSelected");
+	ClearMoveGuide();
+	LastMoveTrail = null;
+	$(".MoveTrail").remove();
+	UpdateCheckIndicators();
 
 }

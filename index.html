@@ -2,154 +2,169 @@
 <html lang="en">
 
 <head>
-	<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
-	<meta charset="utf-8" />
-	<meta name="keywords" content="Chess, Engine, Javascript, Play Chess, Chess Program, Javascript Chess, Game" />
-	<title>JSChess</title>
-	<link href="styles.css" rel="stylesheet" type="text/css" />
-
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="keywords" content="Chess, Engine, Javascript, Play Chess, Chess Program, Javascript Chess, Game">
+    <meta name="theme-color" content="#111713">
+    <title>Chaturanga Chess</title>
+    <link rel="shortcut icon" type="image/x-icon" href="images/icon.png">
+    <link href="styles.css" rel="stylesheet" type="text/css">
 </head>
 
 <body>
-	<header>
-		<h3>Chaturanga 2.1 <a href="versionHist.html" id="versionLink">version history</a>
-		<a href="About Me.html" id="versionLink">About</a></h3>
+    <div class="page-glow" aria-hidden="true"></div>
+    <header class="topbar">
+        <a class="brand" href="index.html" aria-label="Chaturanga home">
+            <span class="brand-mark" aria-hidden="true">♞</span>
+            <span>
+                <strong>Chaturanga</strong>
+                <small>PLAY · THINK · MASTER</small>
+            </span>
+        </a>
+        <a href="versionHist.html" id="versionLink">Version 2.1.2</a>
+    </header>
 
-	</header>
+    <main id="GameContainer">
+        <section class="play-area" aria-label="Chess board">
+            <div id="CompactHUD" aria-live="polite">
+                <div class="compact-engine">
+                    <span class="engine-light" aria-hidden="true"></span>
+                    <span>ENGINE</span>
+                </div>
+                <div class="compact-stat"><small>BEST</small><strong id="CompactBest">—</strong></div>
+                <div class="compact-stat"><small>DEPTH</small><strong id="CompactDepth">—</strong></div>
+                <div class="compact-stat"><small>SCORE</small><strong id="CompactScore">—</strong></div>
+                <div class="compact-stat"><small>TIME</small><strong id="CompactTime">0.0s</strong></div>
+                <div id="CompactStatus" class="compact-status" role="status"></div>
+            </div>
 
-	<div id="FenInDiv">
-		<xt:code><input type="text" id="fenIn" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">
-			<button type="button" id="SetFen">
-		</xt:code>Set Position</button>
-	</div>
-	<div id="ThinkingImageDiv">
+            <div class="board-heading">
+                <div class="player">
+                    <span class="avatar computer" aria-hidden="true">♟</span>
+                    <span><strong>Chaturanga Engine</strong><small id="EngineState">Ready to play</small></span>
+                </div>
+                <span class="side-label">BLACK</span>
+            </div>
 
-	</div>
-	<div id="Board">
-		<div class="Square clickElement rank8 file1 Dark"></div>
-		<div class="Square clickElement rank8 file2 Light"></div>
-		<div class="Square clickElement rank8 file3 Dark"></div>
-		<div class="Square clickElement rank8 file4 Light"></div>
-		<div class="Square clickElement rank8 file5 Dark"></div>
-		<div class="Square clickElement rank8 file6 Light"></div>
-		<div class="Square clickElement rank8 file7 Dark"></div>
-		<div class="Square clickElement rank8 file8 Light"></div>
-		<div class="Square clickElement rank7 file1 Light"></div>
-		<div class="Square clickElement rank7 file2 Dark"></div>
-		<div class="Square clickElement rank7 file3 Light"></div>
-		<div class="Square clickElement rank7 file4 Dark"></div>
-		<div class="Square clickElement rank7 file5 Light"></div>
-		<div class="Square clickElement rank7 file6 Dark"></div>
-		<div class="Square clickElement rank7 file7 Light"></div>
-		<div class="Square clickElement rank7 file8 Dark"></div>
-		<div class="Square clickElement rank6 file1 Dark"></div>
-		<div class="Square clickElement rank6 file2 Light"></div>
-		<div class="Square clickElement rank6 file3 Dark"></div>
-		<div class="Square clickElement rank6 file4 Light"></div>
-		<div class="Square clickElement rank6 file5 Dark"></div>
-		<div class="Square clickElement rank6 file6 Light"></div>
-		<div class="Square clickElement rank6 file7 Dark"></div>
-		<div class="Square clickElement rank6 file8 Light"></div>
-		<div class="Square clickElement rank5 file1 Light"></div>
-		<div class="Square clickElement rank5 file2 Dark"></div>
-		<div class="Square clickElement rank5 file3 Light"></div>
-		<div class="Square clickElement rank5 file4 Dark"></div>
-		<div class="Square clickElement rank5 file5 Light"></div>
-		<div class="Square clickElement rank5 file6 Dark"></div>
-		<div class="Square clickElement rank5 file7 Light"></div>
-		<div class="Square clickElement rank5 file8 Dark"></div>
-		<div class="Square clickElement rank4 file1 Dark"></div>
-		<div class="Square clickElement rank4 file2 Light"></div>
-		<div class="Square clickElement rank4 file3 Dark"></div>
-		<div class="Square clickElement rank4 file4 Light"></div>
-		<div class="Square clickElement rank4 file5 Dark"></div>
-		<div class="Square clickElement rank4 file6 Light"></div>
-		<div class="Square clickElement rank4 file7 Dark"></div>
-		<div class="Square clickElement rank4 file8 Light"></div>
-		<div class="Square clickElement rank3 file1 Light"></div>
-		<div class="Square clickElement rank3 file2 Dark"></div>
-		<div class="Square clickElement rank3 file3 Light"></div>
-		<div class="Square clickElement rank3 file4 Dark"></div>
-		<div class="Square clickElement rank3 file5 Light"></div>
-		<div class="Square clickElement rank3 file6 Dark"></div>
-		<div class="Square clickElement rank3 file7 Light"></div>
-		<div class="Square clickElement rank3 file8 Dark"></div>
-		<div class="Square clickElement rank2 file1 Dark"></div>
-		<div class="Square clickElement rank2 file2 Light"></div>
-		<div class="Square clickElement rank2 file3 Dark"></div>
-		<div class="Square clickElement rank2 file4 Light"></div>
-		<div class="Square clickElement rank2 file5 Dark"></div>
-		<div class="Square clickElement rank2 file6 Light"></div>
-		<div class="Square clickElement rank2 file7 Dark"></div>
-		<div class="Square clickElement rank2 file8 Light"></div>
-		<div class="Square clickElement rank1 file1 Light"></div>
-		<div class="Square clickElement rank1 file2 Dark"></div>
-		<div class="Square clickElement rank1 file3 Light"></div>
-		<div class="Square clickElement rank1 file4 Dark"></div>
-		<div class="Square clickElement rank1 file5 Light"></div>
-		<div class="Square clickElement rank1 file6 Dark"></div>
-		<div class="Square clickElement rank1 file7 Light"></div>
-		<div class="Square clickElement rank1 file8 Dark"></div>
-		<img src="images/wR.png" class="Piece rank1 file1"><img src="images/wN.png" class="Piece rank1 file2"><img
-			src="images/wB.png" class="Piece rank1 file3"><img src="images/wQ.png" class="Piece rank1 file4"><img
-			src="images/wK.png" class="Piece rank1 file5"><img src="images/wB.png" class="Piece rank1 file6"><img
-			src="images/wN.png" class="Piece rank1 file7"><img src="images/wR.png" class="Piece rank1 file8"><img
-			src="images/wP.png" class="Piece rank2 file1"><img src="images/wP.png" class="Piece rank2 file2"><img
-			src="images/wP.png" class="Piece rank2 file3"><img src="images/wP.png" class="Piece rank2 file4"><img
-			src="images/wP.png" class="Piece rank2 file5"><img src="images/wP.png" class="Piece rank2 file6"><img
-			src="images/wP.png" class="Piece rank2 file7"><img src="images/wP.png" class="Piece rank2 file8"><img
-			src="images/bP.png" class="Piece rank7 file1"><img src="images/bP.png" class="Piece rank7 file2"><img
-			src="images/bP.png" class="Piece rank7 file3"><img src="images/bP.png" class="Piece rank7 file4"><img
-			src="images/bP.png" class="Piece rank7 file5"><img src="images/bP.png" class="Piece rank7 file6"><img
-			src="images/bP.png" class="Piece rank7 file7"><img src="images/bP.png" class="Piece rank7 file8"><img
-			src="images/bR.png" class="Piece rank8 file1"><img src="images/bN.png" class="Piece rank8 file2"><img
-			src="images/bB.png" class="Piece rank8 file3"><img src="images/bQ.png" class="Piece rank8 file4"><img
-			src="images/bK.png" class="Piece rank8 file5"><img src="images/bB.png" class="Piece rank8 file6"><img
-			src="images/bN.png" class="Piece rank8 file7"><img src="images/bR.png" class="Piece rank8 file8">
-	</div>
-	<div id="CurrentFenDiv">
-		<span id="currentFenSpan">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - KQkq 0 0</span>
-	</div>
-	<br />
-	<div id="EngineOutput">Thinking Time: <br />
-		<select id="ThinkTimeChoice">
-			<option value="1" selected="selected">1s</option>
-			<option value="2">2s</option>
-			<option value="4">4s</option>
-			<option value="6">6s</option>
-			<option value="8">8s</option>
-			<option value="10">10s</option>
-		</select><br /><br /><br />
+            <div class="board-frame">
+                <div id="Board" role="grid" aria-label="Chess board"></div>
+                <div class="thinking-pulse" id="ThinkingPulse" aria-hidden="true"></div>
+            </div>
 
-		<span id="BestOut">BestMove:</span><br />
-		<span id="DepthOut">Depth:</span><br />
-		<span id="ScoreOut">Score:</span><br />
-		<span id="NodesOut">Nodes:</span><br />
-		<span id="OrderingOut">Ordering:</span><br />
-		<span id="TimeOut">Time:</span><br /><br />
-		<button type="button" id="SearchButton">Move Now</button><br />
-		<button type="button" id="NewGameButton">New Game</button><br />
-		<button type="button" id="FlipButton">Flip Board</button><br /><br />
-		<button type="button" id="TakeButton">Take Back</button><br /><br /><br />
-		<span id="GameStatus"></span>
-	</div>
+            <div class="board-heading player-white">
+                <div class="player">
+                    <span class="avatar human" aria-hidden="true">♙</span>
+                    <span><strong>You</strong><small>Your move</small></span>
+                </div>
+                <span class="side-label">WHITE</span>
+            </div>
+        </section>
 
-	
-	<script src="js/jquery-1.10.1.min.js"></script>
-	<!--<script src="js/all.js"></script>-->
-	<!--<script src="js/all_comp.js"></script>-->
-	<script src="js/defs.js"></script>
-	<script src="js/io.js"></script>
-	<script src="js/board.js"></script>
-	<script src="js/movegen.js"></script>
-	<script src="js/makemove.js"></script>
-	<script src="js/perft.js"></script>
-	<script src="js/evaluate.js"></script>
-	<script src="js/pvtable.js"></script>
-	<script src="js/search.js"></script>
-	<script src="js/protocol.js"></script>
-	<script src="js/gui.js"></script>
-	<script src="js/main.js"></script>
+        <aside id="RightColumn" aria-label="Game controls">
+            <div class="panel-title">
+                <div>
+                    <span class="eyebrow">CHESS ENGINE</span>
+                    <h1>Your next move</h1>
+                </div>
+                <div class="panel-tools">
+                    <span class="engine-light" title="Engine ready"></span>
+                    <button type="button" id="HideControlsButton" aria-label="Hide controls and focus board" title="Focus board">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="primary-actions" id="ThinkingImageDiv">
+                <button type="button" id="NewGameButton">
+                    <span aria-hidden="true">↻</span> New game
+                </button>
+                <button type="button" id="FlipButton" title="Rotate the board">
+                    <span aria-hidden="true">⇅</span> Flip
+                </button>
+            </div>
+
+            <section class="control-card time-control">
+                <label for="ThinkTimeChoice">
+                    <span>Thinking time</span>
+                    <small>Engine strength and response time</small>
+                </label>
+                <select id="ThinkTimeChoice" aria-label="Engine thinking time">
+                    <option value="1" selected="selected">1 second</option>
+                    <option value="2">2 seconds</option>
+                    <option value="4">4 seconds</option>
+                    <option value="6">6 seconds</option>
+                    <option value="8">8 seconds</option>
+                    <option value="10">10 seconds</option>
+                </select>
+            </section>
+
+            <label class="guide-toggle" for="ShowMoveGuide">
+                <span>
+                    <strong>Show move guide</strong>
+                    <small>Reveal every legal destination</small>
+                </span>
+                <span class="switch">
+                    <input type="checkbox" id="ShowMoveGuide" checked>
+                    <span class="switch-track" aria-hidden="true"></span>
+                </span>
+            </label>
+
+            <section id="EngineOutput" class="control-card engine-card">
+                <div class="section-heading">
+                    <h2>Engine analysis</h2>
+                    <span>LIVE</span>
+                </div>
+                <div id="EngineStats">
+                    <div class="stat featured"><span>BEST MOVE</span><strong id="BestOut">—</strong></div>
+                    <div class="stat"><span>DEPTH</span><strong id="DepthOut">—</strong></div>
+                    <div class="stat"><span>SCORE</span><strong id="ScoreOut">—</strong></div>
+                    <div class="stat"><span>NODES</span><strong id="NodesOut">—</strong></div>
+                    <div class="stat"><span>ORDERING</span><strong id="OrderingOut">—</strong></div>
+                    <div class="stat"><span>TIME</span><strong id="TimeOut">0.0s</strong></div>
+                </div>
+
+                <div class="secondary-actions">
+                    <button type="button" id="SearchButton">Move now <span aria-hidden="true">→</span></button>
+                    <button type="button" id="TakeButton"><span aria-hidden="true">↶</span> Take back</button>
+                </div>
+            </section>
+
+            <div id="GameStatus" role="status" aria-live="polite"></div>
+
+            <details class="fen-panel">
+                <summary>Position (FEN)</summary>
+                <div id="FenInDiv">
+                    <label for="fenIn">Load a position</label>
+                    <input type="text" id="fenIn" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" spellcheck="false">
+                    <button type="button" id="SetFen">Set position</button>
+                </div>
+                <div id="CurrentFenDiv">
+                    <span>Current position</span>
+                    <code id="currentFenSpan">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</code>
+                </div>
+            </details>
+        </aside>
+    </main>
+
+    <button type="button" id="ShowControlsButton" aria-label="Show engine controls" aria-controls="RightColumn" aria-expanded="false">
+        <span aria-hidden="true">☰</span> Controls
+    </button>
+
+    <footer>Chaturanga <span>•</span> A classic game, thoughtfully reimagined.</footer>
+
+    <script src="js/jquery-1.10.1.min.js"></script>
+    <script src="js/defs.js"></script>
+    <script src="js/io.js"></script>
+    <script src="js/board.js"></script>
+    <script src="js/movegen.js"></script>
+    <script src="js/makemove.js"></script>
+    <script src="js/perft.js"></script>
+    <script src="js/evaluate.js"></script>
+    <script src="js/pvtable.js"></script>
+    <script src="js/search.js"></script>
+    <script src="js/protocol.js"></script>
+    <script src="js/gui.js"></script>
+    <script src="js/main.js"></script>
 </body>
-
 </html>

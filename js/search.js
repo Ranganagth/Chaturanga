@@ -279,17 +279,18 @@ var domUpdate_nodes;
 var domUpdate_ordering;
 
 function UpdateDOMStats() {
-		var scoreText = "Score: " + (domUpdate_score/100).toFixed(2);
+		var scoreText = (domUpdate_score/100).toFixed(2);
 		if(Math.abs(domUpdate_score) > MATE-MAXDEPTH) {
-			scoreText = "Score: " + "Mate In " + (MATE - Math.abs(domUpdate_score)) + " moves";
+			scoreText = "Mate in " + (MATE - Math.abs(domUpdate_score));
 		}
 		
 		//console.log("UpdateDOMStats depth:" + domUpdate_depth + " score:" + domUpdate_score + " nodes:" + domUpdate_nodes);
-		$("#OrderingOut").text("Ordering: " + domUpdate_ordering + "%");
-		$("#DepthOut").text("Depth: " + domUpdate_depth);
+		$("#OrderingOut").text(domUpdate_ordering + "%");
+		$("#DepthOut").text(domUpdate_depth);
 		$("#ScoreOut").text(scoreText);
-		$("#NodesOut").text("Nodes: " + domUpdate_nodes);
-		$("#TimeOut").text("Time: " + (($.now()-srch_start)/1000).toFixed(1) + "s");
+		$("#NodesOut").text(domUpdate_nodes);
+		$("#TimeOut").text((($.now()-srch_start)/1000).toFixed(1) + "s");
+		SyncCompactHUD();
 }
 
 function SearchPosition() {
@@ -305,12 +306,13 @@ function SearchPosition() {
 		bestMove = BookMove();
 	
 		if(bestMove != NOMOVE) {
-			$("#OrderingOut").text("Ordering:");
-			$("#DepthOut").text("Depth: ");
-			$("#ScoreOut").text("Score:");
-			$("#NodesOut").text("Nodes:");
-			$("#TimeOut").text("Time: 0s");
-			$("#BestOut").text("BestMove: " + PrMove(bestMove) + '(Book)');
+			$("#OrderingOut").text("—");
+			$("#DepthOut").text("Book");
+			$("#ScoreOut").text("—");
+			$("#NodesOut").text("—");
+			$("#TimeOut").text("0.0s");
+			$("#BestOut").text(PrMove(bestMove) + " · Book");
+			SyncCompactHUD();
 			srch_best = bestMove;
 			srch_thinking = BOOL.FALSE;
 			return;
@@ -338,7 +340,7 @@ function SearchPosition() {
 		domUpdate_ordering = ((srch_fhf/srch_fh)*100).toFixed(2);
 	}	
 		
-	$("#BestOut").text("BestMove: " + PrMove(bestMove));
+	$("#BestOut").text(PrMove(bestMove));
 	UpdateDOMStats();
 	srch_best = bestMove;
 	srch_thinking = BOOL.FALSE;
