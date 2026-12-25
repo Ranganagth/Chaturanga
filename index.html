@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.2.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.3.0</a>
     </header>
 
     <main id="GameContainer">
@@ -112,6 +112,28 @@
                     <option value="8">8 seconds</option>
                     <option value="10">10 seconds</option>
                 </select>
+            </section>
+
+            <section class="control-card clock-card" aria-label="Game clocks">
+                <label for="ClockPreset">
+                    <span>Game clock</span>
+                    <small>Time per player</small>
+                </label>
+                <select id="ClockPreset" aria-label="Clock preset">
+                    <option value="blitz">Blitz · 3 min + 2 sec</option>
+                    <option value="rapid">Rapid · 10 min + 5 sec</option>
+                    <option value="classical">Classical · 30 min + 30 sec</option>
+                </select>
+                <div class="clock-readouts">
+                    <div id="WhiteClockBox" class="clock-readout active">
+                        <span>WHITE</span>
+                        <strong id="WhiteClock">03:00</strong>
+                    </div>
+                    <div id="BlackClockBox" class="clock-readout">
+                        <span>BLACK</span>
+                        <strong id="BlackClock">03:00</strong>
+                    </div>
+                </div>
             </section>
 
             <label class="guide-toggle" for="ShowMoveGuide">

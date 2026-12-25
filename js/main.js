@@ -13,6 +13,9 @@ $(function() {
 	if(savedThinkTime) $("#ThinkTimeChoice").val(savedThinkTime);
 	var savedGuide = localStorage.getItem("chaturanga-show-guide");
 	if(savedGuide !== null) $("#ShowMoveGuide").prop("checked", savedGuide != "false");
+	var savedClockPreset = localStorage.getItem("chaturanga-clock-preset");
+	if(savedClockPreset) $("#ClockPreset").val(savedClockPreset);
+	ConfigureClock(savedClockPreset || "blitz");
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
 	$("#SoundMuted").prop("checked", muted);
 	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
@@ -23,6 +26,9 @@ $(function() {
 	});
 	$("#ShowMoveGuide").on("change", function() {
 		localStorage.setItem("chaturanga-show-guide", $(this).prop("checked") ? "true" : "false");
+	});
+	$("#ClockPreset").on("change", function() {
+		ConfigureClock($(this).val());
 	});
 	$("#SoundMuted").on("change", function() {
 		var isMuted = $(this).prop("checked");

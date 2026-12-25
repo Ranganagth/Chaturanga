@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.2.0**
+Current version: **2.3.0**
 
 ## Versioning rule
 
@@ -13,7 +13,7 @@ Current version: **2.2.0**
 
 - [x] Move history panel with algebraic notation and move numbers — 2.2.0
 - [x] First/previous/next/last move navigation — 2.2.0
-- [ ] Game clocks with Blitz, Rapid, and Classical presets
+- [x] Game clocks with Blitz, Rapid, and Classical presets — 2.3.0
 - [x] Move, capture, check, and checkmate sounds — 2.2.0
 - [x] Sound mute control and saved preference — 2.2.0
 - [x] Promotion picker for queen, rook, bishop, or knight — 2.2.0
@@ -84,3 +84,4 @@ Current version: **2.2.0**
 - Promotion picker — 2.2.0
 - Drag/drop and touch movement — 2.2.0
 - Captured pieces and material advantage — 2.2.0
+- Game clocks with Blitz, Rapid, and Classical presets — 2.3.0

@@ -4,6 +4,11 @@ UserMove.to = SQUARES.NO_SQ;
 var LastMoveTrail = null;
 var MoveRecords = [];
 var PromotionPending = null;
+var ClockInterval = null;
+var ClockRunning = BOOL.FALSE;
+var ClockStarted = BOOL.FALSE;
+var ClockTimes = { 0: 180000, 1: 180000 };
+var ClockIncrement = 2000;
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -15,6 +20,73 @@ function SyncCompactHUD() {
 	$("#CompactTime").text($("#TimeOut").text());
 	var status = $("#GameStatus").text();
 	$("#CompactStatus").text(status).toggleClass("is-warning", status.indexOf("CHECK") != -1 || status.indexOf("GAME OVER") != -1);
+}
+
+function FormatClock(milliseconds) {
+	milliseconds = Math.max(0, milliseconds);
+	var totalSeconds = Math.ceil(milliseconds / 1000);
+	var minutes = Math.floor(totalSeconds / 60);
+	var seconds = totalSeconds % 60;
+	return (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+}
+
+function UpdateClockDisplay() {
+	$("#WhiteClock").text(FormatClock(ClockTimes[COLOURS.WHITE]));
+	$("#BlackClock").text(FormatClock(ClockTimes[COLOURS.BLACK]));
+	$("#WhiteClockBox").toggleClass("active", ClockRunning && brd_side == COLOURS.WHITE);
+	$("#BlackClockBox").toggleClass("active", ClockRunning && brd_side == COLOURS.BLACK);
+}
+
+function ConfigureClock(preset) {
+	var settings = {
+		blitz: { time: 180000, increment: 2000 },
+		rapid: { time: 600000, increment: 5000 },
+		classical: { time: 1800000, increment: 30000 }
+	};
+	var selected = settings[preset] || settings.blitz;
+	ClockTimes[COLOURS.WHITE] = selected.time;
+	ClockTimes[COLOURS.BLACK] = selected.time;
+	ClockIncrement = selected.increment;
+	ClockRunning = BOOL.FALSE;
+	ClockStarted = BOOL.FALSE;
+	clearInterval(ClockInterval);
+	ClockInterval = null;
+	localStorage.setItem("chaturanga-clock-preset", preset);
+	UpdateClockDisplay();
+}
+
+function StartClock() {
+	if(GameController.GameOver == BOOL.TRUE || ClockRunning == BOOL.TRUE) return;
+	ClockRunning = BOOL.TRUE;
+	ClockStarted = BOOL.TRUE;
+	var lastTick = $.now();
+	clearInterval(ClockInterval);
+	ClockInterval = setInterval(function() {
+		if(ClockRunning != BOOL.TRUE || GameController.GameOver == BOOL.TRUE) return;
+		var now = $.now();
+		ClockTimes[brd_side] -= now - lastTick;
+		lastTick = now;
+		if(ClockTimes[brd_side] <= 0) {
+			ClockTimes[brd_side] = 0;
+			ClockRunning = BOOL.FALSE;
+			clearInterval(ClockInterval);
+			var winner = brd_side == COLOURS.WHITE ? "Black" : "White";
+			$("#GameStatus").text("GAME OVER {timeout - " + winner + " wins}");
+			GameController.GameOver = BOOL.TRUE;
+			srch_thinking = BOOL.FALSE;
+		}
+		UpdateClockDisplay();
+	}, 250);
+	UpdateClockDisplay();
+}
+
+function StopClockAndAddIncrement() {
+	var movedSide = brd_side ^ 1;
+	if(ClockStarted == BOOL.TRUE) ClockTimes[movedSide] += ClockIncrement;
+	ClockRunning = BOOL.FALSE;
+	clearInterval(ClockInterval);
+	ClockInterval = null;
+	UpdateClockDisplay();
 }
 
 function SetFocusMode(enabled) {
@@ -172,6 +244,7 @@ $("#SetFen").click(function () {
 	EvalPosition();	
 	//PerftTest(5);
 	UpdateMoveHistory();
+	ConfigureClock($("#ClockPreset").val());
 	newGameAjax();	 
 });
 
@@ -403,6 +476,7 @@ function MakeUserMove() {
 			MoveGUIPiece(parsed, san);
 			CheckAndSet();
 			PlayMoveSound(parsed);
+			if(GameController.GameOver != BOOL.TRUE) StartClock();
 			PreSearch();
 		}
 		
@@ -430,6 +504,7 @@ function CompleteUserPromotion(piece) {
 		MoveGUIPiece(parsed, san);
 		CheckAndSet();
 		PlayMoveSound(parsed);
+		if(GameController.GameOver != BOOL.TRUE) StartClock();
 		PreSearch();
 	}
 	UserMove.from = SQUARES.NO_SQ;
@@ -672,6 +747,7 @@ function DrawMoveTrail() {
 function MoveGUIPiece(move, san) {
 	var from = FROMSQ(move);
 	var to = TOSQ(move);
+	StopClockAndAddIncrement();
 	
 	if(move & MFLAGEP) {	
 		var epRemove;
@@ -736,6 +812,7 @@ function StartSearch() {
 	$("#EngineState").text("Ready to play");
 	CheckAndSet();
 	PlayMoveSound(srch_best);
+	if(GameController.GameOver != BOOL.TRUE) StartClock();
 }
 
 $("#TakeButton").click(function () {	
@@ -817,6 +894,7 @@ function NewGame() {
 	CheckAndSet();	
 	GameController.GameSaved = BOOL.FALSE;
 	UpdateMoveHistory();
+	ConfigureClock($("#ClockPreset").val());
 }
 
 $("#NewGameButton").click(function () {	

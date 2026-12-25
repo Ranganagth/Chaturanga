@@ -823,6 +823,55 @@ select {
     border-top: 1px solid var(--line);
 }
 
+.clock-card {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.clock-card label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.clock-readouts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.clock-readout {
+    display: grid;
+    gap: 4px;
+    padding: 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.14);
+    text-align: center;
+}
+
+.clock-readout span {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.clock-readout strong {
+    color: var(--cream);
+    font-family: monospace;
+    font-size: 18px;
+}
+
+.clock-readout.active {
+    border-color: rgba(211, 170, 97, 0.55);
+    background: rgba(211, 170, 97, 0.08);
+}
+
+.clock-readout.active strong {
+    color: var(--gold-bright);
+}
+
 .history-card {
     margin-top: 14px;
 }
