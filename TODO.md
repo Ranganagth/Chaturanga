@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.2**
+Current version: **2.8.3**
 
 ## Versioning rule
 
@@ -31,7 +31,7 @@ Current version: **2.8.2**
 - [x] Premoves while the engine is thinking — 2.6.0
 - [x] Undo/takeback confirmation — 2.7.0
 - [x] Opening name and variation detection — 2.8.0
-- [ ] Hint action with best-move arrow
+- [x] Hint action with best-move arrow — 2.8.3
 - [ ] Limited hint allowance or cooldown
 
 ## Analysis and learning
@@ -91,3 +91,4 @@ Current version: **2.8.2**
 - Premoves while the engine is thinking — 2.6.0
 - Undo/takeback confirmation — 2.7.0
 - Opening name and variation detection — 2.8.0
+- Hint action with best-move arrow — 2.8.3

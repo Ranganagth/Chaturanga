@@ -21,6 +21,7 @@ function createGame() {
             attr() { return this; },
             toggleClass() { return this; },
             removeClass() { return this; },
+            remove() { return this; },
             click() { return this; },
             change() { return this; },
             on() { return this; }
@@ -39,6 +40,7 @@ function createGame() {
     }
     context.brd_side = context.COLOURS.WHITE;
     context.GameController.GameOver = context.BOOL.FALSE;
+    context.srch_thinking = context.BOOL.FALSE;
     return { context, values, text, advance(ms) { now += ms; } };
 }
 

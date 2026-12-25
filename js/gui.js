@@ -12,6 +12,9 @@ var ClockLastTick = 0;
 var SearchTimer = null;
 var GameMode = "human-engine";
 var Premove = null;
+var HintMove = NOMOVE;
+var HintTimer = null;
+var HintThinking = false;
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -74,6 +77,7 @@ function UpdateClock() {
 		ClockInterval = null;
 		clearTimeout(SearchTimer);
 		SearchTimer = null;
+		ClearHint();
 		srch_thinking = BOOL.FALSE;
 		$("body").removeClass("engine-thinking");
 		$("#Board").attr("aria-busy", "false");
@@ -81,6 +85,7 @@ function UpdateClock() {
 		$("#GameStatus").text("GAME OVER {timeout - " + (loser == COLOURS.WHITE ? "Black" : "White") + " wins}");
 		UpdateClockDisplay();
 		UpdateTurnDisplay();
+		UpdateHintButton();
 		SyncCompactHUD();
 		return BOOL.FALSE;
 	}
@@ -118,6 +123,7 @@ function UpdateTurnDisplay() {
 }
 
 function ApplyGameMode(mode) {
+	ClearHint();
 	GameMode = mode || "human-engine";
 	localStorage.setItem("chaturanga-game-mode", GameMode);
 	if(GameMode == "local") {
@@ -132,6 +138,7 @@ function ApplyGameMode(mode) {
 	}
 	$("#PlayerSideChoice").prop("disabled", GameMode != "human-engine");
 	UpdateTurnDisplay();
+	UpdateHintButton();
 }
 
 function ApplyDifficulty(preset) {
@@ -697,6 +704,7 @@ function CheckAndSet() {
 	//var fenStr = BoardToFen();
 	 $("#currentFenSpan").text(BoardToFen());
 	 UpdateTurnDisplay();
+	 UpdateHintButton();
 	 SyncCompactHUD();
 }
 
@@ -791,6 +799,7 @@ function PreSearch() {
 			UserMove.to = SQUARES.NO_SQ;
 			$("body").addClass("engine-thinking");
 			$("#Board").attr("aria-busy", "true");
+			UpdateHintButton();
 			SearchTimer = setTimeout(function() {
 				SearchTimer = null;
 				if(GameController.GameOver != BOOL.TRUE) StartSearch();
@@ -873,7 +882,7 @@ function CompleteUserPromotion(piece) {
 
 $(document).on('click','.Square', function (e) {	
 	console.log("Square Click");
-	if(GameController.GameOver == BOOL.TRUE) return;
+	if(GameController.GameOver == BOOL.TRUE || HintThinking) return;
 	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
 		var premoveClicked = ClickedSquare(e.pageX, e.pageY);
 		if(UserMove.from == SQUARES.NO_SQ) {
@@ -929,7 +938,7 @@ $(document).on('click','.Square', function (e) {
 
 $(document).on("click", ".Piece", function(e) {
 	e.stopPropagation();
-	if(GameController.GameOver == BOOL.TRUE) return;
+	if(GameController.GameOver == BOOL.TRUE || HintThinking) return;
 	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
 		var premoveSquare = parseInt($(this).attr("data-game-square"), 10);
 		if(PieceCol[brd_pieces[premoveSquare]] == GameController.PlayerSide) {
@@ -1125,6 +1134,94 @@ function TrailPoint(sq) {
 	};
 }
 
+function CanRequestHint() {
+	return GameController.GameOver != BOOL.TRUE && srch_thinking != BOOL.TRUE &&
+		(GameMode == "local" || (GameMode == "human-engine" && brd_side == GameController.PlayerSide));
+}
+
+function UpdateHintButton() {
+	$("#HintButton").prop("disabled", !CanRequestHint());
+}
+
+function ClearHint() {
+	clearTimeout(HintTimer);
+	HintTimer = null;
+	if(HintThinking) {
+		HintThinking = false;
+		srch_thinking = BOOL.FALSE;
+		$("body").removeClass("engine-thinking");
+		$("#Board").attr("aria-busy", "false");
+	}
+	HintMove = NOMOVE;
+	$(".HintArrow").remove();
+	$("#HintStatus").text("");
+}
+
+function DrawHintArrow() {
+	$(".HintArrow").remove();
+	if(HintMove == NOMOVE) return;
+	var from = TrailPoint(FROMSQ(HintMove));
+	var to = TrailPoint(TOSQ(HintMove));
+	var dx = to.x - from.x;
+	var dy = to.y - from.y;
+	var length = Math.sqrt(dx * dx + dy * dy);
+	var ux = dx / length;
+	var uy = dy / length;
+	var baseX = to.x - ux * 4;
+	var baseY = to.y - uy * 4;
+	var namespace = "http://www.w3.org/2000/svg";
+	var svg = document.createElementNS(namespace, "svg");
+	var line = document.createElementNS(namespace, "line");
+	var head = document.createElementNS(namespace, "polygon");
+	svg.setAttribute("viewBox", "0 0 100 100");
+	svg.setAttribute("class", "HintArrow");
+	svg.setAttribute("aria-hidden", "true");
+	line.setAttribute("x1", from.x);
+	line.setAttribute("y1", from.y);
+	line.setAttribute("x2", baseX);
+	line.setAttribute("y2", baseY);
+	head.setAttribute("points", to.x + "," + to.y + " " +
+		(baseX - uy * 2.5) + "," + (baseY + ux * 2.5) + " " +
+		(baseX + uy * 2.5) + "," + (baseY - ux * 2.5));
+	svg.appendChild(line);
+	svg.appendChild(head);
+	$("#Board").append(svg);
+}
+
+function RequestHint() {
+	if(!CanRequestHint()) return;
+	ClearHint();
+	HintThinking = true;
+	srch_thinking = BOOL.TRUE;
+	$("#HintStatus").text("Finding a hint…");
+	$("#Board").attr("aria-busy", "true");
+	UpdateHintButton();
+	HintTimer = setTimeout(function() {
+		HintTimer = null;
+		try {
+			srch_depth = MAXDEPTH;
+			srch_time = parseInt($("#ThinkTimeChoice").val(), 10) * 1000;
+			SearchPosition();
+			if(UpdateClock() == BOOL.FALSE) return;
+			if(srch_best == NOMOVE || MoveExists(srch_best) != BOOL.TRUE) {
+				$("#HintStatus").text("No hint is available for this position.");
+				return;
+			}
+			HintMove = srch_best;
+			DrawHintArrow();
+			$("#HintStatus").text("Hint: " + PrMove(HintMove));
+		} catch(error) {
+			console.error("Unable to find a hint", error);
+			$("#HintStatus").text("Could not find a hint. Please try again.");
+		} finally {
+			HintThinking = false;
+			srch_thinking = BOOL.FALSE;
+			$("#Board").attr("aria-busy", "false");
+			UpdateHintButton();
+		}
+	}, 50);
+}
+
 function DrawMoveTrail() {
 	$(".MoveTrail").remove();
 	if(!LastMoveTrail) return;
@@ -1146,6 +1243,7 @@ function DrawMoveTrail() {
 }
 
 function MoveGUIPiece(move, san) {
+	ClearHint();
 	var from = FROMSQ(move);
 	var to = TOSQ(move);
 	
@@ -1340,6 +1438,8 @@ $("#SearchButton").click(function () {
 	PreSearch();	
 });
 
+$("#HintButton").click(RequestHint);
+
 $("#FlipButton").click(function () {	
 	GameController.BoardFlipped ^= 1;
 	console.log("Flipped:" + GameController.BoardFlipped);
@@ -1359,6 +1459,7 @@ $("#FlipButton").click(function () {
 		PositionGUIPiece($(this), parseInt($(this).attr("data-game-square"), 10), BOOL.TRUE);
 	});
 	DrawMoveTrail();
+	DrawHintArrow();
 	UpdateCheckIndicators();
 	if(LastMoveTrail) {
 		$(".Square[data-game-square='" + DisplaySquare(LastMoveTrail.from) + "'], .Square[data-game-square='" + DisplaySquare(LastMoveTrail.to) + "']")
@@ -1446,6 +1547,7 @@ function ClearAllPieces() {
 }
 
 function SetInitialBoardPieces() {
+	ClearHint();
 	var sq;
 	var sq120;
 	var file,rank;	

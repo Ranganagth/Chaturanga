@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.8.2</a>
+        <a href="versionHist.html" id="versionLink">Version 2.8.3</a>
     </header>
 
     <main id="GameContainer">
@@ -210,7 +210,9 @@
                 <div class="secondary-actions">
                     <button type="button" id="SearchButton">Move now <span aria-hidden="true">→</span></button>
                     <button type="button" id="TakeButton"><span aria-hidden="true">↶</span> Take back</button>
+                    <button type="button" id="HintButton">Show hint</button>
                 </div>
+                <div id="HintStatus" role="status" aria-live="polite"></div>
             </section>
 
             <div id="GameStatus" role="status" aria-live="polite"></div>

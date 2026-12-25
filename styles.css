@@ -324,6 +324,25 @@ a:focus-visible {
     animation: trail-draw 650ms ease-out both;
 }
 
+.HintArrow {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.HintArrow line {
+    stroke: #f1bd52;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.HintArrow polygon {
+    fill: #f1bd52;
+}
+
 @keyframes trail-draw {
     from { stroke-dashoffset: 24; opacity: 0; }
     to { stroke-dashoffset: 0; opacity: 1; }
@@ -480,6 +499,22 @@ body.engine-thinking .thinking-pulse {
 .secondary-actions {
     display: grid;
     gap: 8px;
+}
+
+#HintButton {
+    grid-column: 1 / -1;
+    border-color: var(--line);
+}
+
+#HintButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#HintStatus:not(:empty) {
+    margin-top: 8px;
+    color: var(--gold-bright);
+    font-size: 11px;
 }
 
 .primary-actions {
