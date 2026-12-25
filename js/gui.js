@@ -6,9 +6,10 @@ var MoveRecords = [];
 var PromotionPending = null;
 var ClockInterval = null;
 var ClockRunning = BOOL.FALSE;
-var ClockStarted = BOOL.FALSE;
 var ClockTimes = { 0: 180000, 1: 180000 };
-var ClockIncrement = 2000;
+var ClockSide = COLOURS.BOTH;
+var ClockLastTick = 0;
+var SearchTimer = null;
 var GameMode = "human-engine";
 var Premove = null;
 
@@ -33,62 +34,87 @@ function FormatClock(milliseconds) {
 }
 
 function UpdateClockDisplay() {
-	$("#WhiteClock").text(FormatClock(ClockTimes[COLOURS.WHITE]));
-	$("#BlackClock").text(FormatClock(ClockTimes[COLOURS.BLACK]));
-	$("#WhiteClockBox").toggleClass("active", ClockRunning && brd_side == COLOURS.WHITE);
-	$("#BlackClockBox").toggleClass("active", ClockRunning && brd_side == COLOURS.BLACK);
+	var enabled = $("#ClockPreset").val() != "off";
+	$("#WhiteClock").text(enabled ? FormatClock(ClockTimes[COLOURS.WHITE]) : "—");
+	$("#BlackClock").text(enabled ? FormatClock(ClockTimes[COLOURS.BLACK]) : "—");
+	$("#WhiteClockBox").toggleClass("active", ClockRunning && ClockSide == COLOURS.WHITE);
+	$("#BlackClockBox").toggleClass("active", ClockRunning && ClockSide == COLOURS.BLACK);
 }
 
 function ConfigureClock(preset) {
 	var settings = {
-		blitz: { time: 180000, increment: 2000 },
-		rapid: { time: 600000, increment: 5000 },
-		classical: { time: 1800000, increment: 30000 }
+		off: 0,
+		blitz: 180000,
+		rapid: 600000,
+		classical: 1800000
 	};
-	var selected = settings[preset] || settings.blitz;
-	ClockTimes[COLOURS.WHITE] = selected.time;
-	ClockTimes[COLOURS.BLACK] = selected.time;
-	ClockIncrement = selected.increment;
+	if(!Object.prototype.hasOwnProperty.call(settings, preset)) {
+		console.error("Unknown clock preset:", preset);
+		return;
+	}
+	ClockTimes[COLOURS.WHITE] = settings[preset];
+	ClockTimes[COLOURS.BLACK] = settings[preset];
 	ClockRunning = BOOL.FALSE;
-	ClockStarted = BOOL.FALSE;
+	ClockSide = COLOURS.BOTH;
 	clearInterval(ClockInterval);
 	ClockInterval = null;
-	localStorage.setItem("chaturanga-clock-preset", preset);
+	localStorage.setItem("chaturanga-clock-choice-v2", preset);
 	UpdateClockDisplay();
+}
+
+function UpdateClock() {
+	if(ClockRunning != BOOL.TRUE) return BOOL.TRUE;
+	var now = $.now();
+	ClockTimes[ClockSide] = Math.max(0, ClockTimes[ClockSide] - (now - ClockLastTick));
+	ClockLastTick = now;
+	if(ClockTimes[ClockSide] == 0) {
+		var loser = ClockSide;
+		ClockRunning = BOOL.FALSE;
+		clearInterval(ClockInterval);
+		ClockInterval = null;
+		clearTimeout(SearchTimer);
+		SearchTimer = null;
+		srch_thinking = BOOL.FALSE;
+		$("body").removeClass("engine-thinking");
+		$("#Board").attr("aria-busy", "false");
+		GameController.GameOver = BOOL.TRUE;
+		$("#GameStatus").text("GAME OVER {timeout - " + (loser == COLOURS.WHITE ? "Black" : "White") + " wins}");
+		UpdateClockDisplay();
+		UpdateTurnDisplay();
+		SyncCompactHUD();
+		return BOOL.FALSE;
+	}
+	UpdateClockDisplay();
+	return BOOL.TRUE;
 }
 
 function StartClock() {
-	if(GameController.GameOver == BOOL.TRUE || ClockRunning == BOOL.TRUE) return;
+	if($("#ClockPreset").val() == "off" || GameController.GameOver == BOOL.TRUE || ClockRunning == BOOL.TRUE) return;
 	ClockRunning = BOOL.TRUE;
-	ClockStarted = BOOL.TRUE;
-	var lastTick = $.now();
+	ClockSide = brd_side;
+	ClockLastTick = $.now();
 	clearInterval(ClockInterval);
-	ClockInterval = setInterval(function() {
-		if(ClockRunning != BOOL.TRUE || GameController.GameOver == BOOL.TRUE) return;
-		var now = $.now();
-		ClockTimes[brd_side] -= now - lastTick;
-		lastTick = now;
-		if(ClockTimes[brd_side] <= 0) {
-			ClockTimes[brd_side] = 0;
-			ClockRunning = BOOL.FALSE;
-			clearInterval(ClockInterval);
-			var winner = brd_side == COLOURS.WHITE ? "Black" : "White";
-			$("#GameStatus").text("GAME OVER {timeout - " + winner + " wins}");
-			GameController.GameOver = BOOL.TRUE;
-			srch_thinking = BOOL.FALSE;
-		}
-		UpdateClockDisplay();
-	}, 250);
+	ClockInterval = setInterval(UpdateClock, 250);
 	UpdateClockDisplay();
 }
 
-function StopClockAndAddIncrement() {
-	var movedSide = brd_side ^ 1;
-	if(ClockStarted == BOOL.TRUE) ClockTimes[movedSide] += ClockIncrement;
+function FinishClockTurn() {
+	if(UpdateClock() == BOOL.FALSE) return BOOL.FALSE;
 	ClockRunning = BOOL.FALSE;
 	clearInterval(ClockInterval);
 	ClockInterval = null;
 	UpdateClockDisplay();
+	return BOOL.TRUE;
+}
+
+function UpdateTurnDisplay() {
+	var whiteName = GameMode == "local" ? "Player 1" : GameMode == "engine-engine" ? "Engine" : GameController.PlayerSide == COLOURS.WHITE ? "You" : "Chaturanga Engine";
+	var blackName = GameMode == "local" ? "Player 2" : GameMode == "engine-engine" ? "Engine" : GameController.PlayerSide == COLOURS.BLACK ? "You" : "Chaturanga Engine";
+	$("#WhitePlayerName").text(whiteName);
+	$("#BlackPlayerName").text(blackName);
+	$("#WhitePlayerState").text(!GameController.GameOver && brd_side == COLOURS.WHITE ? "White to move" : "White");
+	$("#BlackPlayerState").text(!GameController.GameOver && brd_side == COLOURS.BLACK ? "Black to move" : "Black");
+	$("#TurnHeading").text(GameController.GameOver ? "Game over" : (brd_side == COLOURS.WHITE ? "White" : "Black") + " to move");
 }
 
 function ApplyGameMode(mode) {
@@ -97,16 +123,15 @@ function ApplyGameMode(mode) {
 	if(GameMode == "local") {
 		GameController.PlayerSide = COLOURS.BOTH;
 		GameController.EngineSide = COLOURS.BOTH ^ 1;
-		$("#EngineState").text("Two players ready");
 	} else if(GameMode == "engine-engine") {
 		GameController.PlayerSide = COLOURS.BOTH;
 		GameController.EngineSide = COLOURS.BOTH;
-		$("#EngineState").text("Engine match");
 	} else {
-		GameController.PlayerSide = COLOURS.WHITE;
-		GameController.EngineSide = COLOURS.BLACK;
-		$("#EngineState").text("Ready to play");
+		GameController.PlayerSide = $("#PlayerSideChoice").val() == "black" ? COLOURS.BLACK : COLOURS.WHITE;
+		GameController.EngineSide = GameController.PlayerSide ^ 1;
 	}
+	$("#PlayerSideChoice").prop("disabled", GameMode != "human-engine");
+	UpdateTurnDisplay();
 }
 
 function ApplyDifficulty(preset) {
@@ -153,10 +178,12 @@ function ExecutePremove() {
 	ClearPremove();
 	if(move != NOMOVE) {
 		var san = MoveToSan(move);
+		if(FinishClockTurn() == BOOL.FALSE) return;
 		MakeMove(move);
 		MoveGUIPiece(move, san);
 		CheckAndSet();
 		PlayMoveSound(move);
+		StartClock();
 	}
 }
 
@@ -171,8 +198,7 @@ function ContinueModeAfterMove() {
 		PreSearch();
 		return;
 	}
-	GameController.PlayerSide = COLOURS.WHITE;
-	if(brd_side == COLOURS.BLACK) PreSearch();
+	if(brd_side != GameController.PlayerSide) PreSearch();
 }
 
 function SetFocusMode(enabled) {
@@ -235,13 +261,13 @@ function MoveToSan(move) {
 	var piece = brd_pieces[FROMSQ(move)];
 	var capture = CAPTURED(move) || (move & MFLAGEP);
 	var san = "";
-	if(PiecePawn[piece] != BOOL.TRUE) san += PceChar[piece].toUpper();
+	if(PiecePawn[piece] != BOOL.TRUE) san += PceChar[piece].toUpperCase();
 	else if(capture) san += String.fromCharCode("a".charCodeAt() + FilesBrd[FROMSQ(move)]);
 	if(capture) san += "x";
 	san += PrSq(TOSQ(move)).replace(/-/, "");
 	var promoted = PROMOTED(move);
 	if(promoted != PIECES.EMPTY) {
-		san += "=" + PceChar[promoted].toUpper();
+		san += "=" + PceChar[promoted].toUpperCase();
 	}
 	return san;
 }
@@ -252,7 +278,7 @@ function BuildSan(move) {
 	var capture = CAPTURED(move) || (move & MFLAGEP);
 	var san = "";
 	if(PiecePawn[piece] != BOOL.TRUE) {
-		san += PceChar[piece].toUpper();
+		san += PceChar[piece].toUpperCase();
 		if(PieceKing[piece] != BOOL.TRUE) {
 			var alternatives = [];
 			GenerateMoves();
@@ -284,7 +310,7 @@ function BuildSan(move) {
 	if(capture) san += "x";
 	san += PrSq(TOSQ(move));
 	var promoted = PROMOTED(move);
-	if(promoted != PIECES.EMPTY) san += "=" + PceChar[promoted].toUpper();
+	if(promoted != PIECES.EMPTY) san += "=" + PceChar[promoted].toUpperCase();
 	if(MakeMove(move) == BOOL.TRUE) {
 		GenerateMoves();
 		var hasReply = false;
@@ -394,7 +420,14 @@ function UpdateMoveHistory() {
 	UpdateCapturedAndMaterial();
 	UpdateOpening();
 	var active = $("#MoveHistory .current").last();
-	if(active.length) active.get(0).scrollIntoView({ block: "nearest" });
+	if(active.length) {
+		var history = $("#MoveHistory").get(0);
+		var row = active.get(0);
+		var rowBounds = row.getBoundingClientRect();
+		var historyBounds = history.getBoundingClientRect();
+		if(rowBounds.top < historyBounds.top) history.scrollTop -= historyBounds.top - rowBounds.top;
+		else if(rowBounds.bottom > historyBounds.bottom) history.scrollTop += rowBounds.bottom - historyBounds.bottom;
+	}
 }
 
 function ExportPgn() {
@@ -484,7 +517,7 @@ function LoadPgn(pgn) {
 	UserMove.to = SQUARES.NO_SQ;
 	PrintBoard();
 	SetInitialBoardPieces();
-	GameController.PlayerSide = brd_side;
+	ApplyGameMode(GameMode);
 	GameController.GameOver = BOOL.FALSE;
 	var tokens = ExtractPgnMovetext(pgn);
 	for(var i = 0; i < tokens.length; ++i) {
@@ -502,11 +535,14 @@ function LoadPgn(pgn) {
 	UpdateMoveHistory();
 	$("#PgnText").val(pgn);
 	$("#GameStatus").text("PGN loaded — " + tokens.length + " moves");
+	StartClock();
+	ContinueModeAfterMove();
 	return BOOL.TRUE;
 }
 
 function NavigateToPly(target) {
 	if(srch_thinking == BOOL.TRUE) return;
+	if(FinishClockTurn() == BOOL.FALSE) return;
 	target = Math.max(0, Math.min(MoveRecords.length, target));
 	while(brd_hisPly > target) TakeMove();
 	while(brd_hisPly < target) MakeMove(MoveRecords[brd_hisPly].move);
@@ -515,6 +551,7 @@ function NavigateToPly(target) {
 	$("#currentFenSpan").text(BoardToFen());
 	CheckAndSet();
 	UpdateMoveHistory();
+	if(target == MoveRecords.length) StartClock();
 }
 
 function PlayMoveSound(move) {
@@ -560,6 +597,8 @@ $("#SetFen").click(function () {
 	UpdateMoveHistory();
 	ConfigureClock($("#ClockPreset").val());
 	ApplyGameMode($("#GameModeChoice").val());
+	StartClock();
+	ContinueModeAfterMove();
 	newGameAjax();	 
 });
 
@@ -657,6 +696,7 @@ function CheckAndSet() {
 	}
 	//var fenStr = BoardToFen();
 	 $("#currentFenSpan").text(BoardToFen());
+	 UpdateTurnDisplay();
 	 SyncCompactHUD();
 }
 
@@ -743,7 +783,7 @@ function UpdateCheckIndicators() {
 
 function PreSearch() {
 		
-		if(GameController.GameOver != BOOL.TRUE) {				
+		if(GameController.GameOver != BOOL.TRUE && srch_thinking != BOOL.TRUE) {
 			srch_thinking = BOOL.TRUE;
 			ClearMoveGuide();
 			$(".Square.SqSelected").removeClass("SqSelected");
@@ -751,12 +791,15 @@ function PreSearch() {
 			UserMove.to = SQUARES.NO_SQ;
 			$("body").addClass("engine-thinking");
 			$("#Board").attr("aria-busy", "true");
-			$("#EngineState").text("Thinking…");
-			setTimeout( function() {StartSearch(); }, 200);
+			SearchTimer = setTimeout(function() {
+				SearchTimer = null;
+				if(GameController.GameOver != BOOL.TRUE) StartSearch();
+			}, 200);
 		}
 }
 
 function MakeUserMove() {
+	if(GameController.GameOver == BOOL.TRUE) return;
 	if(UserMove.from != SQUARES.NO_SQ && UserMove.to != SQUARES.NO_SQ) {
 		console.log("User Move:" + PrSq(UserMove.from) + PrSq(UserMove.to));
 
@@ -787,6 +830,7 @@ function MakeUserMove() {
 		
 		if(parsed != NOMOVE) {
 			var san = MoveToSan(parsed);
+			if(FinishClockTurn() == BOOL.FALSE) return;
 			MakeMove(parsed);
 			MoveGUIPiece(parsed, san);
 			CheckAndSet();
@@ -815,6 +859,7 @@ function CompleteUserPromotion(piece) {
 	ClearMoveGuide();
 	if(parsed != NOMOVE) {
 		var san = MoveToSan(parsed);
+		if(FinishClockTurn() == BOOL.FALSE) return;
 		MakeMove(parsed);
 		MoveGUIPiece(parsed, san);
 		CheckAndSet();
@@ -828,6 +873,7 @@ function CompleteUserPromotion(piece) {
 
 $(document).on('click','.Square', function (e) {	
 	console.log("Square Click");
+	if(GameController.GameOver == BOOL.TRUE) return;
 	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
 		var premoveClicked = ClickedSquare(e.pageX, e.pageY);
 		if(UserMove.from == SQUARES.NO_SQ) {
@@ -883,6 +929,7 @@ $(document).on('click','.Square', function (e) {
 
 $(document).on("click", ".Piece", function(e) {
 	e.stopPropagation();
+	if(GameController.GameOver == BOOL.TRUE) return;
 	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
 		var premoveSquare = parseInt($(this).attr("data-game-square"), 10);
 		if(PieceCol[brd_pieces[premoveSquare]] == GameController.PlayerSide) {
@@ -923,7 +970,7 @@ $(document).on("click", ".Piece", function(e) {
 });
 
 $(document).on("dragstart", ".Piece", function(e) {
-	if(srch_thinking == BOOL.TRUE || (GameMode != "local" && GameController.PlayerSide != brd_side)) {
+	if(GameController.GameOver == BOOL.TRUE || srch_thinking == BOOL.TRUE || (GameMode != "local" && GameController.PlayerSide != brd_side)) {
 		e.preventDefault();
 		return;
 	}
@@ -1101,7 +1148,6 @@ function DrawMoveTrail() {
 function MoveGUIPiece(move, san) {
 	var from = FROMSQ(move);
 	var to = TOSQ(move);
-	StopClockAndAddIncrement();
 	
 	if(move & MFLAGEP) {	
 		var epRemove;
@@ -1155,20 +1201,42 @@ function StartSearch() {
 	var tt = $('#ThinkTimeChoice').val();
 	console.log("time:" + t + " TimeChoice:" + tt);
 	srch_time = parseInt(tt) * 1000;
-	SearchPosition(); 	
-	
-	// TODO MakeMove here on internal board and GUI
-	var san = MoveToSan(srch_best);
-	MakeMove(srch_best);
-	MoveGUIPiece(srch_best, san);
+	SearchPosition();
+	if(UpdateClock() == BOOL.FALSE) return;
+
+	if(srch_best == NOMOVE) {
+		GenerateMoves();
+		for(var moveNum = brd_moveListStart[brd_ply]; moveNum < brd_moveListStart[brd_ply + 1]; ++moveNum) {
+			var fallbackMove = brd_moveList[moveNum];
+			if(MakeMove(fallbackMove) == BOOL.TRUE) {
+				TakeMove();
+				srch_best = fallbackMove;
+				break;
+			}
+		}
+	}
+
 	$("body").removeClass("engine-thinking");
 	$("#Board").attr("aria-busy", "false");
-	$("#EngineState").text("Ready to play");
-	ExecutePremove();
-	CheckAndSet();
-	PlayMoveSound(srch_best);
-	if(GameController.GameOver != BOOL.TRUE) StartClock();
-	ContinueModeAfterMove();
+	if(srch_best != NOMOVE) {
+		var san;
+		try {
+			san = MoveToSan(srch_best);
+		} catch(error) {
+			console.error("Unable to format engine move", error);
+			san = PrMove(srch_best);
+		}
+		if(FinishClockTurn() == BOOL.FALSE) return;
+		MakeMove(srch_best);
+		MoveGUIPiece(srch_best, san);
+		CheckAndSet();
+		PlayMoveSound(srch_best);
+		if(GameController.GameOver != BOOL.TRUE) StartClock();
+		if(GameController.GameOver != BOOL.TRUE) ExecutePremove();
+		ContinueModeAfterMove();
+	} else {
+		CheckAndSet();
+	}
 }
 
 $("#TakeButton").click(function () {	
@@ -1212,9 +1280,9 @@ function PerformTakeback() {
 	CheckAndSet();
 	UpdateMoveHistory();
 	UpdateClockDisplay();
-	$("#EngineState").text("Ready to play");
 	GameController.GameOver = BOOL.FALSE;
 	$("#GameStatus").text("Last move taken back");
+	UpdateTurnDisplay();
 }
 
 $("#FirstMoveButton").click(function() { NavigateToPly(0); });
@@ -1269,7 +1337,6 @@ $("#PromotionDialog [data-promotion]").click(function() {
 });
 
 $("#SearchButton").click(function () {	
-	GameController.PlayerSide = brd_side^1;
 	PreSearch();	
 });
 
@@ -1311,6 +1378,11 @@ $("#ShowMoveGuide").change(function() {
 });
 
 function NewGame() {
+	clearTimeout(SearchTimer);
+	SearchTimer = null;
+	srch_thinking = BOOL.FALSE;
+	$("body").removeClass("engine-thinking");
+	$("#Board").attr("aria-busy", "false");
 	ParseFen(START_FEN);
 	MoveRecords = [];
 	ClearPremove();
@@ -1324,6 +1396,10 @@ function NewGame() {
 	UpdateMoveHistory();
 	ConfigureClock($("#ClockPreset").val());
 	ApplyGameMode($("#GameModeChoice").val());
+	var flip = GameMode == "human-engine" && GameController.PlayerSide == COLOURS.BLACK;
+	if((GameController.BoardFlipped == BOOL.TRUE) != flip) $("#FlipButton").click();
+	StartClock();
+	ContinueModeAfterMove();
 }
 
 $("#NewGameButton").click(function () {	

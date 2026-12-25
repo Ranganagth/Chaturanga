@@ -6,24 +6,23 @@ $(document).ajaxComplete(function() {
 $(function() {
 	init();
 	$('#fenIn').val(START_FEN);
-	NewGame();
-	newGameAjax();
-	
 	var savedThinkTime = localStorage.getItem("chaturanga-think-time");
 	if(savedThinkTime) $("#ThinkTimeChoice").val(savedThinkTime);
 	var savedGuide = localStorage.getItem("chaturanga-show-guide");
 	if(savedGuide !== null) $("#ShowMoveGuide").prop("checked", savedGuide != "false");
-	var savedClockPreset = localStorage.getItem("chaturanga-clock-preset");
-	if(savedClockPreset) $("#ClockPreset").val(savedClockPreset);
-	ConfigureClock(savedClockPreset || "blitz");
 	var savedMode = localStorage.getItem("chaturanga-game-mode");
 	if(savedMode) $("#GameModeChoice").val(savedMode);
+	var savedSide = localStorage.getItem("chaturanga-player-side");
+	if(savedSide == "white" || savedSide == "black") $("#PlayerSideChoice").val(savedSide);
+	var savedClockPreset = localStorage.getItem("chaturanga-clock-choice-v2");
+	$("#ClockPreset").val(savedClockPreset || (savedMode && savedMode != "human-engine" ? "blitz" : "off"));
 	var savedDifficulty = localStorage.getItem("chaturanga-difficulty");
 	if(savedDifficulty) {
 		$("#DifficultyChoice").val(savedDifficulty);
 		ApplyDifficulty(savedDifficulty);
 	}
-	ApplyGameMode($("#GameModeChoice").val());
+	NewGame();
+	newGameAjax();
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
 	$("#SoundMuted").prop("checked", muted);
 	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
@@ -37,10 +36,14 @@ $(function() {
 	});
 	$("#ClockPreset").on("change", function() {
 		ConfigureClock($(this).val());
+		StartClock();
 	});
 	$("#GameModeChoice").on("change", function() {
 		ApplyGameMode($(this).val());
-		if($(this).val() == "engine-engine" && GameController.GameOver != BOOL.TRUE) PreSearch();
+		ContinueModeAfterMove();
+	});
+	$("#PlayerSideChoice").on("change", function() {
+		localStorage.setItem("chaturanga-player-side", $(this).val());
 	});
 	$("#DifficultyChoice").on("change", function() {
 		ApplyDifficulty($(this).val());

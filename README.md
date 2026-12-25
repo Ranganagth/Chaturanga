@@ -26,7 +26,9 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 ### Usage
 
 1. You can play against the computer by making moves on the chessboard. The computer will then generate its own move.
-2. (Optional) Implement a two-player mode where players can take turns playing against each other. [Not Implemeneted]
+2. Select **Play as** White or Black, then choose **New game** to apply your choice. White moves first.
+3. Human vs Engine starts untimed by default. The engine's thinking time limits each search; the optional game clock limits each player's total time. Clock presets are countdowns without increments.
+4. Choose Local Two-Player or Engine vs Engine from the game mode menu.
 
 ### Dependencies
 

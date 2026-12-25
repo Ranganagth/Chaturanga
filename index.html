@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.8.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.8.2</a>
     </header>
 
     <main id="GameContainer">
@@ -42,7 +42,7 @@
             <div class="board-heading">
                 <div class="player">
                     <span class="avatar computer" aria-hidden="true">♟</span>
-                    <span><strong>Chaturanga Engine</strong><small id="EngineState">Ready to play</small></span>
+                    <span><strong id="BlackPlayerName">Chaturanga Engine</strong><small id="BlackPlayerState">Black to move</small></span>
                 </div>
                 <span class="side-label">BLACK</span>
             </div>
@@ -55,7 +55,7 @@
             <div class="board-heading player-white">
                 <div class="player">
                     <span class="avatar human" aria-hidden="true">♙</span>
-                    <span><strong>You</strong><small>Your move</small></span>
+                    <span><strong id="WhitePlayerName">You</strong><small id="WhitePlayerState">White to move</small></span>
                 </div>
                 <span class="side-label">WHITE</span>
             </div>
@@ -65,7 +65,7 @@
             <div class="panel-title">
                 <div>
                     <span class="eyebrow">CHESS ENGINE</span>
-                    <h1>Your next move</h1>
+                    <h1 id="TurnHeading" aria-live="polite">White to move</h1>
                 </div>
                 <div class="panel-tools">
                     <span class="engine-light" title="Engine ready"></span>
@@ -123,6 +123,11 @@
                     <option value="local">Local Two-Player</option>
                     <option value="engine-engine">Engine vs Engine</option>
                 </select>
+                <label for="PlayerSideChoice"><span>Play as</span><small>Applies to a new game</small></label>
+                <select id="PlayerSideChoice" aria-label="Play as">
+                    <option value="white">White</option>
+                    <option value="black">Black</option>
+                </select>
                 <label for="DifficultyChoice">
                     <span>Difficulty</span>
                 </label>
@@ -138,15 +143,16 @@
             <section class="control-card clock-card" aria-label="Game clocks">
                 <label for="ClockPreset">
                     <span>Game clock</span>
-                    <small>Time per player</small>
+                    <small>Time per player; no increment</small>
                 </label>
                 <select id="ClockPreset" aria-label="Clock preset">
-                    <option value="blitz">Blitz · 3 min + 2 sec</option>
-                    <option value="rapid">Rapid · 10 min + 5 sec</option>
-                    <option value="classical">Classical · 30 min + 30 sec</option>
+                    <option value="off">Off · untimed</option>
+                    <option value="blitz">Blitz · 3 min</option>
+                    <option value="rapid">Rapid · 10 min</option>
+                    <option value="classical">Classical · 30 min</option>
                 </select>
                 <div class="clock-readouts">
-                    <div id="WhiteClockBox" class="clock-readout active">
+                    <div id="WhiteClockBox" class="clock-readout">
                         <span>WHITE</span>
                         <strong id="WhiteClock">03:00</strong>
                     </div>
