@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.4.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.5.0</a>
     </header>
 
     <main id="GameContainer">
@@ -111,6 +111,27 @@
                     <option value="6">6 seconds</option>
                     <option value="8">8 seconds</option>
                     <option value="10">10 seconds</option>
+                </select>
+            </section>
+
+            <section class="control-card mode-card" aria-label="Game mode and difficulty">
+                <label for="GameModeChoice">
+                    <span>Game mode</span>
+                </label>
+                <select id="GameModeChoice" aria-label="Game mode">
+                    <option value="human-engine">Human vs Engine</option>
+                    <option value="local">Local Two-Player</option>
+                    <option value="engine-engine">Engine vs Engine</option>
+                </select>
+                <label for="DifficultyChoice">
+                    <span>Difficulty</span>
+                </label>
+                <select id="DifficultyChoice" aria-label="Engine difficulty">
+                    <option value="beginner">Beginner · 1 sec</option>
+                    <option value="casual">Casual · 2 sec</option>
+                    <option value="club">Club · 4 sec</option>
+                    <option value="advanced">Advanced · 6 sec</option>
+                    <option value="expert">Expert · 10 sec</option>
                 </select>
             </section>
 

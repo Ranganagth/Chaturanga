@@ -16,6 +16,14 @@ $(function() {
 	var savedClockPreset = localStorage.getItem("chaturanga-clock-preset");
 	if(savedClockPreset) $("#ClockPreset").val(savedClockPreset);
 	ConfigureClock(savedClockPreset || "blitz");
+	var savedMode = localStorage.getItem("chaturanga-game-mode");
+	if(savedMode) $("#GameModeChoice").val(savedMode);
+	var savedDifficulty = localStorage.getItem("chaturanga-difficulty");
+	if(savedDifficulty) {
+		$("#DifficultyChoice").val(savedDifficulty);
+		ApplyDifficulty(savedDifficulty);
+	}
+	ApplyGameMode($("#GameModeChoice").val());
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
 	$("#SoundMuted").prop("checked", muted);
 	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
@@ -29,6 +37,13 @@ $(function() {
 	});
 	$("#ClockPreset").on("change", function() {
 		ConfigureClock($(this).val());
+	});
+	$("#GameModeChoice").on("change", function() {
+		ApplyGameMode($(this).val());
+		if($(this).val() == "engine-engine" && GameController.GameOver != BOOL.TRUE) PreSearch();
+	});
+	$("#DifficultyChoice").on("change", function() {
+		ApplyDifficulty($(this).val());
 	});
 	$("#SoundMuted").on("change", function() {
 		var isMuted = $(this).prop("checked");

@@ -9,6 +9,7 @@ var ClockRunning = BOOL.FALSE;
 var ClockStarted = BOOL.FALSE;
 var ClockTimes = { 0: 180000, 1: 180000 };
 var ClockIncrement = 2000;
+var GameMode = "human-engine";
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -87,6 +88,52 @@ function StopClockAndAddIncrement() {
 	clearInterval(ClockInterval);
 	ClockInterval = null;
 	UpdateClockDisplay();
+}
+
+function ApplyGameMode(mode) {
+	GameMode = mode || "human-engine";
+	localStorage.setItem("chaturanga-game-mode", GameMode);
+	if(GameMode == "local") {
+		GameController.PlayerSide = COLOURS.BOTH;
+		GameController.EngineSide = COLOURS.BOTH ^ 1;
+		$("#EngineState").text("Two players ready");
+	} else if(GameMode == "engine-engine") {
+		GameController.PlayerSide = COLOURS.BOTH;
+		GameController.EngineSide = COLOURS.BOTH;
+		$("#EngineState").text("Engine match");
+	} else {
+		GameController.PlayerSide = COLOURS.WHITE;
+		GameController.EngineSide = COLOURS.BLACK;
+		$("#EngineState").text("Ready to play");
+	}
+}
+
+function ApplyDifficulty(preset) {
+	var times = {
+		beginner: "1",
+		casual: "2",
+		club: "4",
+		advanced: "6",
+		expert: "10"
+	};
+	var time = times[preset] || "1";
+	$("#ThinkTimeChoice").val(time).trigger("change");
+	localStorage.setItem("chaturanga-difficulty", preset);
+}
+
+function ContinueModeAfterMove() {
+	if(GameController.GameOver == BOOL.TRUE) return;
+	if(GameMode == "local") {
+		GameController.PlayerSide = COLOURS.BOTH;
+		return;
+	}
+	if(GameMode == "engine-engine") {
+		GameController.PlayerSide = COLOURS.BOTH;
+		PreSearch();
+		return;
+	}
+	GameController.PlayerSide = COLOURS.WHITE;
+	if(brd_side == COLOURS.BLACK) PreSearch();
 }
 
 function SetFocusMode(enabled) {
@@ -408,6 +455,7 @@ $("#SetFen").click(function () {
 	//PerftTest(5);
 	UpdateMoveHistory();
 	ConfigureClock($("#ClockPreset").val());
+	ApplyGameMode($("#GameModeChoice").val());
 	newGameAjax();	 
 });
 
@@ -640,7 +688,7 @@ function MakeUserMove() {
 			CheckAndSet();
 			PlayMoveSound(parsed);
 			if(GameController.GameOver != BOOL.TRUE) StartClock();
-			PreSearch();
+			ContinueModeAfterMove();
 		}
 		
 		UserMove.from = SQUARES.NO_SQ;
@@ -668,7 +716,7 @@ function CompleteUserPromotion(piece) {
 		CheckAndSet();
 		PlayMoveSound(parsed);
 		if(GameController.GameOver != BOOL.TRUE) StartClock();
-		PreSearch();
+		ContinueModeAfterMove();
 	}
 	UserMove.from = SQUARES.NO_SQ;
 	UserMove.to = SQUARES.NO_SQ;
@@ -676,7 +724,7 @@ function CompleteUserPromotion(piece) {
 
 $(document).on('click','.Square', function (e) {	
 	console.log("Square Click");
-	if(srch_thinking == BOOL.FALSE && GameController.PlayerSide == brd_side) {
+	if(srch_thinking == BOOL.FALSE && (GameMode == "local" || GameController.PlayerSide == brd_side)) {
 		var clicked = ClickedSquare(e.pageX, e.pageY);
 		if(UserMove.from == SQUARES.NO_SQ) {
 			if(PieceCol[brd_pieces[clicked]] != brd_side) return;
@@ -705,7 +753,7 @@ $(document).on('click','.Square', function (e) {
 
 $(document).on("click", ".Piece", function(e) {
 	e.stopPropagation();
-	if(srch_thinking == BOOL.TRUE || GameController.PlayerSide != brd_side) return;
+	if(srch_thinking == BOOL.TRUE || (GameMode != "local" && GameController.PlayerSide != brd_side)) return;
 	var clicked = parseInt($(this).attr("data-game-square"), 10);
 	if(UserMove.from == SQUARES.NO_SQ) {
 		if(PieceCol[brd_pieces[clicked]] != brd_side) return;
@@ -732,7 +780,7 @@ $(document).on("click", ".Piece", function(e) {
 });
 
 $(document).on("dragstart", ".Piece", function(e) {
-	if(srch_thinking == BOOL.TRUE || GameController.PlayerSide != brd_side) {
+	if(srch_thinking == BOOL.TRUE || (GameMode != "local" && GameController.PlayerSide != brd_side)) {
 		e.preventDefault();
 		return;
 	}
@@ -773,7 +821,7 @@ $(document).on("drop", ".Piece", function(e) {
 var TouchDragFrom = SQUARES.NO_SQ;
 $(document).on("pointerdown", ".Piece", function(e) {
 	if(e.pointerType == "mouse") return;
-	if(srch_thinking == BOOL.TRUE || GameController.PlayerSide != brd_side) return;
+	if(srch_thinking == BOOL.TRUE || (GameMode != "local" && GameController.PlayerSide != brd_side)) return;
 	var square = parseInt($(this).attr("data-game-square"), 10);
 	if(PieceCol[brd_pieces[square]] == brd_side) {
 		TouchDragFrom = square;
@@ -976,6 +1024,7 @@ function StartSearch() {
 	CheckAndSet();
 	PlayMoveSound(srch_best);
 	if(GameController.GameOver != BOOL.TRUE) StartClock();
+	ContinueModeAfterMove();
 }
 
 $("#TakeButton").click(function () {	
@@ -1090,6 +1139,7 @@ function NewGame() {
 	GameController.GameSaved = BOOL.FALSE;
 	UpdateMoveHistory();
 	ConfigureClock($("#ClockPreset").val());
+	ApplyGameMode($("#GameModeChoice").val());
 }
 
 $("#NewGameButton").click(function () {	

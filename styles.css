@@ -829,6 +829,19 @@ select {
     margin-top: 14px;
 }
 
+.mode-card {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.mode-card label {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
 .clock-card label {
     display: flex;
     align-items: baseline;

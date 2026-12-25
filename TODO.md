@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.4.0**
+Current version: **2.5.0**
 
 ## Versioning rule
 
@@ -24,10 +24,10 @@ Current version: **2.4.0**
 
 ## Core gameplay
 
-- [ ] Human vs engine mode
-- [ ] Local two-player mode
-- [ ] Engine vs engine mode
-- [ ] Beginner through expert difficulty presets
+- [x] Human vs engine mode — 2.5.0
+- [x] Local two-player mode — 2.5.0
+- [x] Engine vs engine mode — 2.5.0
+- [x] Beginner through expert difficulty presets — 2.5.0
 - [ ] Premoves while the engine is thinking
 - [ ] Undo/takeback confirmation
 - [ ] Opening name and variation detection
@@ -86,3 +86,5 @@ Current version: **2.4.0**
 - Captured pieces and material advantage — 2.2.0
 - Game clocks with Blitz, Rapid, and Classical presets — 2.3.0
 - Save and load games using PGN — 2.4.0
+- Human vs Engine, Local Two-Player, and Engine vs Engine modes — 2.5.0
+- Beginner through Expert difficulty presets — 2.5.0
