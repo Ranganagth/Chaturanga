@@ -1111,15 +1111,48 @@ function StartSearch() {
 $("#TakeButton").click(function () {	
 	console.log('TakeBack request... brd_hisPly:' + brd_hisPly);
 	ClearPremove();
-	if(brd_hisPly > 0) {
-		TakeMove();
-		brd_ply = 0;
-		SetInitialBoardPieces();
-		$("#currentFenSpan").text(BoardToFen());
-		CheckAndSet();
-		UpdateMoveHistory();
+	if(brd_hisPly <= 0) {
+		$("#GameStatus").text("No move to take back");
+		return;
+	}
+	var dialog = document.getElementById("TakebackDialog");
+	if(dialog && typeof dialog.showModal == "function") {
+		dialog.showModal();
+	} else if(window.confirm("Take back the last move?")) {
+		PerformTakeback();
 	}
 });
+
+$("#CancelTakebackButton").click(function() {
+	document.getElementById("TakebackDialog").close();
+});
+
+$("#ConfirmTakebackButton").click(function() {
+	document.getElementById("TakebackDialog").close();
+	PerformTakeback();
+});
+
+function PerformTakeback() {
+	if(brd_hisPly <= 0) return;
+	srch_stop = BOOL.TRUE;
+	srch_thinking = BOOL.FALSE;
+	$("body").removeClass("engine-thinking");
+	$("#Board").attr("aria-busy", "false");
+	ClockRunning = BOOL.FALSE;
+	clearInterval(ClockInterval);
+	ClockInterval = null;
+	TakeMove();
+	MoveRecords.length = brd_hisPly;
+	brd_ply = 0;
+	SetInitialBoardPieces();
+	$("#currentFenSpan").text(BoardToFen());
+	CheckAndSet();
+	UpdateMoveHistory();
+	UpdateClockDisplay();
+	$("#EngineState").text("Ready to play");
+	GameController.GameOver = BOOL.FALSE;
+	$("#GameStatus").text("Last move taken back");
+}
 
 $("#FirstMoveButton").click(function() { NavigateToPly(0); });
 $("#PreviousMoveButton").click(function() { NavigateToPly(brd_hisPly - 1); });

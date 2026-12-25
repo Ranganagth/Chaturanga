@@ -994,6 +994,41 @@ select {
     font-size: 9px;
 }
 
+#TakebackDialog {
+    width: min(390px, calc(100% - 32px));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    color: var(--cream);
+    background: #1b261f;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+#TakebackDialog::backdrop {
+    background: rgba(6, 10, 8, 0.72);
+}
+
+#TakebackDialog h2 {
+    margin: 0;
+    font-family: "Playfair Display", Georgia, serif;
+}
+
+#TakebackDialog p {
+    margin: 10px 0 16px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.dialog-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dialog-actions .confirm-action {
+    color: #1e241f;
+    background: var(--gold);
+}
+
 #CurrentFenDiv {
     margin-top: 10px;
     padding: 10px;

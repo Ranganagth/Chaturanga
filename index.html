@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.6.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.7.0</a>
     </header>
 
     <main id="GameContainer">
@@ -261,6 +261,17 @@
                 <button type="button" data-promotion="r">♜<span>Rook</span></button>
                 <button type="button" data-promotion="b">♝<span>Bishop</span></button>
                 <button type="button" data-promotion="n">♞<span>Knight</span></button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="TakebackDialog" aria-labelledby="TakebackTitle">
+        <form method="dialog">
+            <h2 id="TakebackTitle">Take back the last move?</h2>
+            <p>This removes the move from the board and move history.</p>
+            <div class="dialog-actions">
+                <button type="button" id="CancelTakebackButton">Cancel</button>
+                <button type="button" id="ConfirmTakebackButton" class="confirm-action">Take back</button>
             </div>
         </form>
     </dialog>
