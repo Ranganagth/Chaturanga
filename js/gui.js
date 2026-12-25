@@ -314,6 +314,68 @@ function RecordMove(move, san) {
 	UpdateCapturedAndMaterial();
 }
 
+var OpeningBook = [
+	{ moves: "e2e4", name: "King's Pawn Opening", variation: "Open Game" },
+	{ moves: "e2e4 e7e5", name: "Open Game", variation: "King's Pawn" },
+	{ moves: "e2e4 e7e5 g1f3 b8c6 f1b5", name: "Ruy Lopez", variation: "Main line" },
+	{ moves: "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6", name: "Ruy Lopez", variation: "Morphy Defense" },
+	{ moves: "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6", name: "Ruy Lopez", variation: "Berlin Defense" },
+	{ moves: "e2e4 e7e5 g1f3 b8c6 f1c4", name: "Italian Game", variation: "Two Knights setup" },
+	{ moves: "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5", name: "Italian Game", variation: "Giuoco Piano" },
+	{ moves: "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6", name: "Italian Game", variation: "Two Knights Defense" },
+	{ moves: "e2e4 c7c5", name: "Sicilian Defense", variation: "Open Sicilian" },
+	{ moves: "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6", name: "Sicilian Defense", variation: "Najdorf / Scheveningen family" },
+	{ moves: "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6", name: "Sicilian Defense", variation: "Dragon Defense" },
+	{ moves: "e2e4 e7e6", name: "French Defense", variation: "Main line" },
+	{ moves: "e2e4 e7e6 d2d4 d7d5", name: "French Defense", variation: "Advance / Exchange family" },
+	{ moves: "e2e4 c7c6", name: "Caro-Kann Defense", variation: "Main line" },
+	{ moves: "e2e4 c7c6 d2d4 d7d5", name: "Caro-Kann Defense", variation: "Classical setup" },
+	{ moves: "e2e4 d7d5", name: "Scandinavian Defense", variation: "Main line" },
+	{ moves: "d2d4", name: "Queen's Pawn Game", variation: "Closed Opening" },
+	{ moves: "d2d4 d7d5", name: "Queen's Pawn Game", variation: "Closed Game" },
+	{ moves: "d2d4 d7d5 c2c4", name: "Queen's Gambit", variation: "Main line" },
+	{ moves: "d2d4 d7d5 c2c4 e7e6", name: "Queen's Gambit", variation: "Queen's Gambit Declined" },
+	{ moves: "d2d4 d7d5 c2c4 d5c4", name: "Queen's Gambit", variation: "Queen's Gambit Accepted" },
+	{ moves: "d2d4 g8f6 c2c4 g7g6", name: "King's Indian Defense", variation: "Main setup" },
+	{ moves: "d2d4 g8f6 c2c4 e7e6 g2g3", name: "Catalan Opening", variation: "Main line" },
+	{ moves: "d2d4 d7d5 g1f3 g8f6 c1f4", name: "London System", variation: "Main setup" },
+	{ moves: "c2c4", name: "English Opening", variation: "Main line" },
+	{ moves: "g1f3", name: "Réti Opening", variation: "Flank Opening" },
+	{ moves: "f2f4", name: "Bird's Opening", variation: "Main line" }
+];
+
+function MoveRecordLine() {
+	var line = [];
+	for(var i = 0; i < brd_hisPly && i < MoveRecords.length; ++i) {
+		line.push(PrSq(MoveRecords[i].from) + PrSq(MoveRecords[i].to) +
+			(MoveRecords[i].move & MFLAGPROM ? PceChar[PROMOTED(MoveRecords[i].move)].toLower() : ""));
+	}
+	return line.join(" ");
+}
+
+function UpdateOpening() {
+	var line = MoveRecordLine();
+	var detected = null;
+	if(line) {
+		for(var i = 0; i < OpeningBook.length; ++i) {
+			var opening = OpeningBook[i];
+			if(line.indexOf(opening.moves) === 0 && (!detected || opening.moves.length > detected.moves.length)) {
+				detected = opening;
+			}
+		}
+	}
+	if(!detected) {
+		$("#OpeningName").text(line ? "Uncatalogued opening" : "Starting position");
+		$("#OpeningVariation").text(line ? "Custom or rare opening line" : "No opening identified");
+		$("#OpeningStatus").text(line ? "CUSTOM" : "START");
+		return;
+	}
+	$("#OpeningName").text(detected.name);
+	var exact = line == detected.moves;
+	$("#OpeningVariation").text(exact ? detected.variation : detected.variation + " · extended line");
+	$("#OpeningStatus").text(exact ? "BOOK" : "MATCH");
+}
+
 function UpdateMoveHistory() {
 	var html = "";
 	for(var i = 0; i < MoveRecords.length; i += 2) {
@@ -330,6 +392,7 @@ function UpdateMoveHistory() {
 	$("#MoveHistory").html(html);
 	$("#MoveCounter").text(MoveRecords.length + (MoveRecords.length == 1 ? " MOVE" : " MOVES"));
 	UpdateCapturedAndMaterial();
+	UpdateOpening();
 	var active = $("#MoveHistory .current").last();
 	if(active.length) active.get(0).scrollIntoView({ block: "nearest" });
 }

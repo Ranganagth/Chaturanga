@@ -22,7 +22,7 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.7.0</a>
+        <a href="versionHist.html" id="versionLink">Version 2.8.0</a>
     </header>
 
     <main id="GameContainer">
@@ -221,6 +221,15 @@
                     <button type="button" id="NextMoveButton" title="Next move" aria-label="Next move">&#9654;</button>
                     <button type="button" id="LastMoveButton" title="Last move" aria-label="Last move">&#9654;|</button>
                 </div>
+            </section>
+
+            <section class="control-card opening-card" aria-label="Opening detection">
+                <div class="section-heading">
+                    <h2>Opening</h2>
+                    <span id="OpeningStatus">START</span>
+                </div>
+                <strong id="OpeningName">Starting position</strong>
+                <small id="OpeningVariation">No opening identified</small>
             </section>
 
             <details class="fen-panel pgn-panel">
