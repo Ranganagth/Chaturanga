@@ -37,6 +37,7 @@ html {
 }
 
 body {
+    display: flow-root;
     min-height: 100vh;
     margin: 0;
     overflow-x: hidden;
@@ -79,7 +80,7 @@ a:focus-visible {
 }
 
 .topbar {
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: space-between;
     width: min(1160px, calc(100% - 40px));
@@ -124,6 +125,8 @@ a:focus-visible {
 }
 
 #versionLink {
+    display: inline-block;
+    margin-top: 20px;
     padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -140,37 +143,59 @@ a:focus-visible {
 
 #GameContainer {
     display: grid;
-    grid-template-columns: minmax(420px, 620px) minmax(300px, 350px);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 350px);
     align-items: start;
-    gap: clamp(28px, 5vw, 64px);
-    width: min(1160px, calc(100% - 40px));
-    margin: 10px auto 46px;
+    gap: clamp(16px, 3vw, 40px);
+    width: calc(100% - 32px);
+    margin: 12px auto;
 }
 
 .play-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
+    width: min(100%, max(500px, calc(100vh - 190px)));
+    justify-self: center;
+}
+
+.board-heading,
+.board-frame {
+    grid-column: 1;
+    width: min(100%, calc(100vh - 190px));
+    justify-self: center;
+}
+
+.board-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(105px, 1.2fr) minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.board-actions button {
+    min-height: 36px;
+    padding: 0 4px;
+}
+
+#HintStatus,
+#GameStatus,
+#PremovePanel {
+    grid-column: 1 / -1;
 }
 
 @media (min-width: 861px) {
     .play-area {
         position: sticky;
         top: 16px;
-        width: min(100%, calc(100vh - 190px));
-        justify-self: center;
     }
 
     #RightColumn {
         position: sticky;
         top: 16px;
-        max-height: calc(100vh - 168px);
+        max-height: calc(100vh - 32px);
         overflow-y: auto;
         overscroll-behavior: contain;
     }
-}
-
-#CompactHUD,
-#ShowControlsButton {
-    display: none;
 }
 
 .board-heading {
@@ -180,9 +205,15 @@ a:focus-visible {
     padding: 0 4px 13px;
 }
 
-.board-heading:last-child {
+.board-frame + .board-heading {
     padding-top: 13px;
     padding-bottom: 0;
+}
+
+.player-side {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .player {
@@ -261,6 +292,34 @@ a:focus-visible {
     height: 12.5%;
     cursor: pointer;
     transition: filter 140ms ease, box-shadow 140ms ease;
+}
+
+.board-coordinate {
+    position: absolute;
+    z-index: 2;
+    font-size: clamp(8px, 1vw, 11px);
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+}
+
+.rank-coordinate {
+    top: 3px;
+    left: 3px;
+}
+
+.file-coordinate {
+    right: 3px;
+    bottom: 3px;
+}
+
+.Light .board-coordinate {
+    color: var(--board-dark);
+}
+
+.Dark .board-coordinate {
+    color: var(--board-light);
 }
 
 .Square::after {
@@ -460,7 +519,7 @@ body.engine-thinking .thinking-pulse {
 }
 
 #RightColumn {
-    margin-top: 48px;
+    margin-top: 0;
     padding: 24px;
     border: 1px solid var(--line);
     border-radius: 18px;
@@ -525,14 +584,7 @@ body.engine-thinking .thinking-pulse {
     border-color: rgba(235, 225, 197, 0.28);
 }
 
-.primary-actions,
-.secondary-actions {
-    display: grid;
-    gap: 8px;
-}
-
 #HintButton {
-    grid-column: 1 / -1;
     border-color: var(--line);
 }
 
@@ -545,11 +597,6 @@ body.engine-thinking .thinking-pulse {
     margin-top: 8px;
     color: var(--gold-bright);
     font-size: 11px;
-}
-
-.primary-actions {
-    grid-template-columns: 1fr auto;
-    margin: 24px 0 16px;
 }
 
 button {
@@ -785,12 +832,9 @@ select {
     font-size: 18px;
 }
 
-.secondary-actions {
-    grid-template-columns: 1fr 1fr;
-    margin: 0 0 14px;
-}
-
 #SearchButton {
+    width: 100%;
+    margin-top: 20px;
     background: var(--green);
 }
 
@@ -962,32 +1006,25 @@ select {
     justify-content: space-between;
 }
 
-.clock-readouts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
 .clock-readout {
     display: grid;
     gap: 4px;
-    padding: 9px;
+    padding: 6px 9px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: rgba(0, 0, 0, 0.14);
     text-align: center;
 }
 
-.clock-readout span {
-    color: var(--muted);
-    font-size: 9px;
-    font-weight: 700;
-}
-
 .clock-readout strong {
     color: var(--cream);
     font-family: monospace;
     font-size: 18px;
+}
+
+.clock-readout[hidden],
+.premove-panel[hidden] {
+    display: none;
 }
 
 .clock-readout.active {
@@ -1164,6 +1201,7 @@ select {
 }
 
 footer {
+    display: none;
     padding: 0 20px 30px;
     color: #58645c;
     font-size: 10px;
@@ -1182,121 +1220,19 @@ body.focus-mode {
         var(--bg);
 }
 
-body.focus-mode .topbar,
-body.focus-mode footer,
 body.focus-mode #RightColumn {
     display: none;
 }
 
 body.focus-mode #GameContainer {
     grid-template-columns: minmax(0, 1fr);
-    width: min(100% - 24px, 1100px);
-    margin: 10px auto;
     justify-items: center;
 }
 
-body.focus-mode .play-area {
-    position: static;
-    width: min(100%, calc(100vh - 165px));
-}
-
-body.focus-mode #CompactHUD {
-    display: grid;
-    grid-template-columns: auto repeat(4, minmax(54px, auto)) minmax(0, 1fr);
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 9px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: rgba(20, 29, 23, 0.94);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-    backdrop-filter: blur(12px);
-}
-
-.compact-engine {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding-right: 8px;
-    color: var(--gold);
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-}
-
-.compact-engine .engine-light {
-    margin: 0;
-}
-
-.compact-stat {
-    min-width: 0;
-    padding: 3px 9px;
-    border-left: 1px solid var(--line);
-}
-
-.compact-stat small,
-.compact-stat strong {
-    display: block;
-}
-
-.compact-stat small {
-    color: #68766d;
-    font-size: 7px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-}
-
-.compact-stat strong {
-    overflow: hidden;
-    margin-top: 2px;
-    color: var(--cream);
-    font-size: 11px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.compact-status {
-    min-width: 0;
-    justify-self: end;
-    padding: 7px 10px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    font-size: 10px;
-    font-weight: 600;
-    text-align: right;
-}
-
-.compact-status:empty {
-    display: none;
-}
-
-.compact-status.is-warning {
-    border-color: rgba(255, 92, 76, 0.35);
-    color: #ffb0a5;
-    background: rgba(197, 49, 39, 0.14);
-    animation: compact-warning 1.25s ease-in-out infinite;
-}
-
-@keyframes compact-warning {
-    50% { border-color: rgba(255, 92, 76, 0.68); }
-}
-
-body.focus-mode #ShowControlsButton {
-    position: fixed;
-    right: 18px;
-    bottom: 18px;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
+#ShowControlsButton {
     border-color: rgba(241, 209, 139, 0.25);
     color: var(--gold-bright);
     background: rgba(27, 37, 31, 0.94);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(10px);
 }
 
 body.engine-thinking .engine-light {
@@ -1309,8 +1245,18 @@ body.engine-thinking .engine-light {
 
 @media (max-width: 860px) {
     #GameContainer {
-        grid-template-columns: minmax(0, 590px);
+        grid-template-columns: minmax(0, 1fr);
         justify-content: center;
+    }
+
+    .play-area {
+        width: min(100%, max(220px, calc(100vh - 230px)));
+    }
+
+    .board-actions {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        justify-self: center;
+        width: min(100%, 372px);
     }
 
     @media (min-height: 450px) {
@@ -1318,16 +1264,58 @@ body.engine-thinking .engine-light {
             position: sticky;
             top: 0;
             z-index: 20;
-            width: min(100%, max(220px, calc(100vh - 330px)));
+            width: min(100%, max(220px, calc(100vh - 390px)));
             justify-self: center;
             padding: 8px 0;
             background: #111814;
+        }
+
+        #RightColumn {
+            max-height: max(100px, calc(100vh - min(calc(100vw - 24px), max(220px, calc(100vh - 390px))) - 234px));
+            overflow-y: auto;
+            overscroll-behavior: contain;
         }
     }
 
     #RightColumn {
         width: 100%;
         margin-top: 0;
+    }
+}
+
+@media (min-width: 560px) and (max-width: 860px) and (max-height: 449px) {
+    body:not(.focus-mode) #GameContainer {
+        grid-template-columns: minmax(0, 1fr) minmax(190px, 230px);
+    }
+
+    .play-area {
+        width: min(100%, max(340px, calc(100vh - 190px)));
+    }
+
+    body:not(.focus-mode) .play-area {
+        width: min(100%, max(340px, calc(100vh - 190px)));
+    }
+
+    .board-heading,
+    .board-frame {
+        width: min(100%, calc(100vh - 190px));
+    }
+
+    .board-actions {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin-top: 8px;
+    }
+
+    .board-actions button {
+        min-height: 32px;
+        padding: 0 2px;
+        font-size: 11px;
+    }
+
+    #RightColumn {
+        max-height: calc(100vh - 32px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 }
 
@@ -1370,34 +1358,34 @@ body.engine-thinking .engine-light {
         width: 100%;
     }
 
-    body.focus-mode #GameContainer {
-        width: calc(100% - 16px);
-        margin-top: 8px;
+    .board-actions button {
+        padding: 0 5px;
+    }
+}
+
+@media (max-width: 520px) and (min-height: 450px) and (max-height: 520px) {
+    body:not(.focus-mode) .play-area {
+        width: min(100%, 180px);
     }
 
-    body.focus-mode .play-area {
-        width: 100%;
+    #RightColumn {
+        max-height: max(100px, calc(100vh - 370px));
     }
 
-    body.focus-mode #CompactHUD {
-        grid-template-columns: auto repeat(4, minmax(0, 1fr));
-        gap: 1px;
-        padding: 7px;
+    body:not(.focus-mode) .board-actions {
+        grid-template-columns: 1fr;
     }
 
-    .compact-engine > span:last-child {
+    body:not(.focus-mode) .board-actions button:not(#ShowControlsButton),
+    body:not(.focus-mode) .board-heading .avatar,
+    body:not(.focus-mode) .side-label {
         display: none;
     }
+}
 
-    .compact-stat {
-        padding: 2px 6px;
-    }
-
-    .compact-status {
-        grid-column: 1 / -1;
-        justify-self: stretch;
-        margin-top: 5px;
-        text-align: center;
+@media (pointer: coarse) {
+    .board-actions button {
+        min-height: 42px;
     }
 }
 

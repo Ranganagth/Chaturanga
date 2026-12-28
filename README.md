@@ -30,7 +30,7 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 3. Human vs Engine starts untimed by default. The engine's thinking time limits each search; the optional game clock limits each player's total time. Clock presets are countdowns without increments.
 4. Choose Local Two-Player or Engine vs Engine from the game mode menu.
 5. On a human turn, choose **Show hint** to see the engine's suggested move as an arrow. Three successful hints are available per game, shared by both players in local play; **New game** resets the allowance. In timed games, your clock continues running while the hint is calculated.
-6. Move actions are at the top of the controls. On wider screens, scroll inside the controls panel; on smaller screens, the board stays visible while you scroll when screen height permits.
+6. The board fills the browser window, with coordinates that follow its orientation. Main actions appear below the board and active clocks stay by the players. Use **Options** for settings, move history, and analysis; the panel scrolls independently when there is enough screen height.
 7. Choose a **Board theme** and **Piece style** (Original, Modern, Classic, or Geometric) in the controls. Changes apply immediately and are remembered for your next visit.
 
 ### Dependencies

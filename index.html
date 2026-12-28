@@ -22,29 +22,19 @@
                 <small>PLAY · THINK · MASTER</small>
             </span>
         </a>
-        <a href="versionHist.html" id="versionLink">Version 2.8.7</a>
     </header>
 
     <main id="GameContainer">
         <section class="play-area" aria-label="Chess board">
-            <div id="CompactHUD" aria-live="polite">
-                <div class="compact-engine">
-                    <span class="engine-light" aria-hidden="true"></span>
-                    <span>ENGINE</span>
-                </div>
-                <div class="compact-stat"><small>BEST</small><strong id="CompactBest">—</strong></div>
-                <div class="compact-stat"><small>DEPTH</small><strong id="CompactDepth">—</strong></div>
-                <div class="compact-stat"><small>SCORE</small><strong id="CompactScore">—</strong></div>
-                <div class="compact-stat"><small>TIME</small><strong id="CompactTime">0.0s</strong></div>
-                <div id="CompactStatus" class="compact-status" role="status"></div>
-            </div>
-
             <div class="board-heading">
                 <div class="player">
                     <span class="avatar computer" aria-hidden="true">♟</span>
                     <span><strong id="BlackPlayerName">Chaturanga Engine</strong><small id="BlackPlayerState">Black to move</small></span>
                 </div>
-                <span class="side-label">BLACK</span>
+                <div class="player-side">
+                    <span class="side-label">BLACK</span>
+                    <div id="BlackClockBox" class="clock-readout" aria-label="Black clock" hidden><strong id="BlackClock">—</strong></div>
+                </div>
             </div>
 
             <div class="board-frame">
@@ -57,40 +47,42 @@
                     <span class="avatar human" aria-hidden="true">♙</span>
                     <span><strong id="WhitePlayerName">You</strong><small id="WhitePlayerState">White to move</small></span>
                 </div>
-                <span class="side-label">WHITE</span>
+                <div class="player-side">
+                    <span class="side-label">WHITE</span>
+                    <div id="WhiteClockBox" class="clock-readout" aria-label="White clock" hidden><strong id="WhiteClock">—</strong></div>
+                </div>
             </div>
+
+            <div class="board-actions" aria-label="Game actions">
+                <button type="button" id="NewGameButton">New game</button>
+                <button type="button" id="FlipButton" title="Rotate the board">Flip</button>
+                <button type="button" id="TakeButton">Take back</button>
+                <button type="button" id="HintButton">Show hint (3 left)</button>
+                <button type="button" id="ShowControlsButton" aria-controls="RightColumn" aria-expanded="false">Options</button>
+            </div>
+            <div id="HintStatus" role="status" aria-live="polite"></div>
+            <div id="GameStatus" role="status" aria-live="polite"></div>
+            <section id="PremovePanel" class="control-card premove-panel" aria-live="polite" hidden>
+                <div><strong>Premove queued</strong><span id="PremoveText">—</span></div>
+                <button type="button" id="CancelPremoveButton">Cancel</button>
+            </section>
         </section>
 
         <aside id="RightColumn" aria-label="Game controls">
             <div class="panel-title">
                 <div>
-                    <span class="eyebrow">CHESS ENGINE</span>
+                    <span class="eyebrow">GAME SETTINGS</span>
                     <h1 id="TurnHeading" aria-live="polite">White to move</h1>
                 </div>
                 <div class="panel-tools">
                     <span class="engine-light" title="Engine ready"></span>
-                    <button type="button" id="HideControlsButton" aria-label="Hide controls and focus board" title="Focus board">
+                    <button type="button" id="HideControlsButton" aria-label="Close options" title="Close options">
                         <span aria-hidden="true">×</span>
                     </button>
                 </div>
             </div>
 
-            <div class="primary-actions" id="ThinkingImageDiv">
-                <button type="button" id="NewGameButton">
-                    <span aria-hidden="true">↻</span> New game
-                </button>
-                <button type="button" id="FlipButton" title="Rotate the board">
-                    <span aria-hidden="true">⇅</span> Flip
-                </button>
-            </div>
-
-            <div class="secondary-actions" aria-label="Move actions">
-                <button type="button" id="SearchButton">Move now <span aria-hidden="true">→</span></button>
-                <button type="button" id="TakeButton"><span aria-hidden="true">↶</span> Take back</button>
-                <button type="button" id="HintButton">Show hint (3 left)</button>
-            </div>
-            <div id="HintStatus" role="status" aria-live="polite"></div>
-            <div id="GameStatus" role="status" aria-live="polite"></div>
+            <button type="button" id="SearchButton">Move now <span aria-hidden="true">→</span></button>
 
             <section class="control-card material-card" aria-label="Captured pieces and material">
                 <div class="captured-row">
@@ -176,16 +168,6 @@
                     <option value="rapid">Rapid · 10 min</option>
                     <option value="classical">Classical · 30 min</option>
                 </select>
-                <div class="clock-readouts">
-                    <div id="WhiteClockBox" class="clock-readout">
-                        <span>WHITE</span>
-                        <strong id="WhiteClock">03:00</strong>
-                    </div>
-                    <div id="BlackClockBox" class="clock-readout">
-                        <span>BLACK</span>
-                        <strong id="BlackClock">03:00</strong>
-                    </div>
-                </div>
             </section>
 
             <label class="guide-toggle" for="ShowMoveGuide">
@@ -209,14 +191,6 @@
                     <span class="switch-track" aria-hidden="true"></span>
                 </span>
             </label>
-
-            <section id="PremovePanel" class="control-card premove-panel" aria-live="polite" hidden>
-                <div>
-                    <strong>Premove queued</strong>
-                    <span id="PremoveText">—</span>
-                </div>
-                <button type="button" id="CancelPremoveButton">Cancel</button>
-            </section>
 
             <section id="EngineOutput" class="control-card engine-card">
                 <div class="section-heading">
@@ -279,12 +253,9 @@
                     <code id="currentFenSpan">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</code>
                 </div>
             </details>
+            <a href="versionHist.html" id="versionLink">Version 2.8.8</a>
         </aside>
     </main>
-
-    <button type="button" id="ShowControlsButton" aria-label="Show engine controls" aria-controls="RightColumn" aria-expanded="false">
-        <span aria-hidden="true">☰</span> Controls
-    </button>
 
     <dialog id="PromotionDialog" aria-labelledby="PromotionTitle">
         <form method="dialog">

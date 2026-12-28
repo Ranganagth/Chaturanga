@@ -27,7 +27,7 @@ $(function() {
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
 	$("#SoundMuted").prop("checked", muted);
 	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
-	if(localStorage.getItem("chaturanga-focus") == "true") SetFocusMode(BOOL.TRUE);
+	SetFocusMode(localStorage.getItem("chaturanga-focus") != "false");
 	
 	$("#ThinkTimeChoice").on("change", function() {
 		localStorage.setItem("chaturanga-think-time", $(this).val());
@@ -61,12 +61,6 @@ $(function() {
 		var isMuted = $(this).prop("checked");
 		localStorage.setItem("chaturanga-muted", isMuted ? "true" : "false");
 		$("#SoundPreferenceLabel").text(isMuted ? "Sound effects muted" : "Sound effects enabled");
-	});
-	$("#HideControlsButton").on("click", function() {
-		localStorage.setItem("chaturanga-focus", "true");
-	});
-	$("#ShowControlsButton").on("click", function() {
-		localStorage.setItem("chaturanga-focus", "false");
 	});
 	
 	$.ajax({

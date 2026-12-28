@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.7**
+Current version: **2.8.8**
 
 ## Versioning rule
 
@@ -50,10 +50,10 @@ Current version: **2.8.7**
 - [x] Multiple piece sets — 2.8.6
 - [ ] Keyboard square navigation
 - [ ] Enter to select/move and Escape to cancel
-- [ ] Full-screen/focus keyboard shortcut
+- [ ] Focus-mode keyboard shortcut
 - [ ] High-contrast board option
 - [ ] Reduced-motion option
-- [ ] Responsive compact controls for small screens
+- [x] Responsive compact controls for small screens — 2.8.8
 
 ## Persistence and convenience
 
@@ -94,3 +94,4 @@ Current version: **2.8.7**
 - Hint action with best-move arrow — 2.8.3
 - Three hints per game — 2.8.5
 - Board themes and piece styles — 2.8.6
+- Board-first viewport layout with compact controls — 2.8.8

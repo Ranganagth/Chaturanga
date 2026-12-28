@@ -290,7 +290,6 @@ function UpdateDOMStats() {
 		$("#ScoreOut").text(scoreText);
 		$("#NodesOut").text(domUpdate_nodes);
 		$("#TimeOut").text((($.now()-srch_start)/1000).toFixed(1) + "s");
-		SyncCompactHUD();
 }
 
 function SearchPosition() {
@@ -312,7 +311,6 @@ function SearchPosition() {
 			$("#NodesOut").text("—");
 			$("#TimeOut").text("0.0s");
 			$("#BestOut").text(PrMove(bestMove) + " · Book");
-			SyncCompactHUD();
 			srch_best = bestMove;
 			srch_thinking = BOOL.FALSE;
 			return;

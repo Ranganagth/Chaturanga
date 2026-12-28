@@ -53,15 +53,6 @@ var PieceArtwork = {
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
 
-function SyncCompactHUD() {
-	$("#CompactBest").text($("#BestOut").text());
-	$("#CompactDepth").text($("#DepthOut").text());
-	$("#CompactScore").text($("#ScoreOut").text());
-	$("#CompactTime").text($("#TimeOut").text());
-	var status = $("#GameStatus").text();
-	$("#CompactStatus").text(status).toggleClass("is-warning", status.indexOf("CHECK") != -1 || status.indexOf("GAME OVER") != -1);
-}
-
 function FormatClock(milliseconds) {
 	milliseconds = Math.max(0, milliseconds);
 	var totalSeconds = Math.ceil(milliseconds / 1000);
@@ -74,6 +65,7 @@ function UpdateClockDisplay() {
 	var enabled = $("#ClockPreset").val() != "off";
 	$("#WhiteClock").text(enabled ? FormatClock(ClockTimes[COLOURS.WHITE]) : "—");
 	$("#BlackClock").text(enabled ? FormatClock(ClockTimes[COLOURS.BLACK]) : "—");
+	$("#WhiteClockBox, #BlackClockBox").prop("hidden", !enabled);
 	$("#WhiteClockBox").toggleClass("active", ClockRunning && ClockSide == COLOURS.WHITE);
 	$("#BlackClockBox").toggleClass("active", ClockRunning && ClockSide == COLOURS.BLACK);
 }
@@ -120,7 +112,6 @@ function UpdateClock() {
 		UpdateClockDisplay();
 		UpdateTurnDisplay();
 		UpdateHintButton();
-		SyncCompactHUD();
 		return BOOL.FALSE;
 	}
 	UpdateClockDisplay();
@@ -247,15 +238,18 @@ function SetFocusMode(enabled) {
 	$("body").toggleClass("focus-mode", enabled);
 	$("#ShowControlsButton").attr("aria-expanded", enabled ? "false" : "true");
 	$("#RightColumn").attr("aria-hidden", enabled ? "true" : "false");
-	SyncCompactHUD();
 }
 
 $("#HideControlsButton").click(function() {
+	$("#ShowControlsButton").focus();
 	SetFocusMode(BOOL.TRUE);
+	localStorage.setItem("chaturanga-focus", "true");
 });
 
 $("#ShowControlsButton").click(function() {
-	SetFocusMode(BOOL.FALSE);
+	var enabled = !$("body").hasClass("focus-mode");
+	SetFocusMode(enabled);
+	localStorage.setItem("chaturanga-focus", enabled ? "true" : "false");
 });
 
 function MIRROR120(sq) {
@@ -739,7 +733,6 @@ function CheckAndSet() {
 	 $("#currentFenSpan").text(BoardToFen());
 	 UpdateTurnDisplay();
 	 UpdateHintButton();
-	 SyncCompactHUD();
 }
 
 function AddChecker(checkers, sq, piece, side) {
@@ -1529,6 +1522,7 @@ $("#HintButton").click(RequestHint);
 $("#FlipButton").click(function () {	
 	GameController.BoardFlipped ^= 1;
 	console.log("Flipped:" + GameController.BoardFlipped);
+	UpdateSquareCoordinates();
 	var $boardFrame = $(".board-frame");
 	var $engineHeading = $(".board-heading:not(.player-white)");
 	var $humanHeading = $(".board-heading.player-white");
@@ -1621,11 +1615,25 @@ function initBoardSquares() {
 		    fileName = "file" + (fileIter + 1);
 		    if(light==0) lightString="Light";
 			else lightString="Dark";
-			divString = "<div class=\"Square clickElement " + rankName + " " + fileName + " " + lightString + "\" data-game-square=\"" + FR2SQ(fileIter, rankIter) + "\" role=\"gridcell\" aria-label=\"" + PrSq(FR2SQ(fileIter, rankIter)) + "\"/>";
+			divString = "<div class=\"Square clickElement " + rankName + " " + fileName + " " + lightString + "\" data-game-square=\"" + FR2SQ(fileIter, rankIter) + "\" role=\"gridcell\">";
+			if(fileIter == FILES.FILE_A) divString += "<span class=\"board-coordinate rank-coordinate\" aria-hidden=\"true\"></span>";
+			if(rankIter == RANKS.RANK_1) divString += "<span class=\"board-coordinate file-coordinate\" aria-hidden=\"true\"></span>";
+			divString += "</div>";
 			light ^= 1;
 			$("#Board").append(divString);
 		}
-	}	
+	}
+	UpdateSquareCoordinates();
+}
+
+function UpdateSquareCoordinates() {
+	$(".Square").each(function() {
+		var $square = $(this);
+		var square = DisplaySquare(parseInt($square.attr("data-game-square"), 10));
+		$square.attr("aria-label", PrSq(square));
+		$square.find(".rank-coordinate").text(RankChar[RanksBrd[square]]);
+		$square.find(".file-coordinate").text(FileChar[FilesBrd[square]]);
+	});
 }
 
 function ClearAllPieces() {
