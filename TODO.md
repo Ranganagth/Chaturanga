@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.4**
+Current version: **2.8.5**
 
 ## Versioning rule
 
@@ -32,7 +32,7 @@ Current version: **2.8.4**
 - [x] Undo/takeback confirmation — 2.7.0
 - [x] Opening name and variation detection — 2.8.0
 - [x] Hint action with best-move arrow — 2.8.3
-- [ ] Limited hint allowance or cooldown
+- [x] Limited hint allowance or cooldown — 2.8.5
 
 ## Analysis and learning
 
@@ -92,3 +92,4 @@ Current version: **2.8.4**
 - Undo/takeback confirmation — 2.7.0
 - Opening name and variation detection — 2.8.0
 - Hint action with best-move arrow — 2.8.3
+- Three hints per game — 2.8.5

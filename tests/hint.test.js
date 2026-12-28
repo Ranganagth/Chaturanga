@@ -43,7 +43,7 @@ function createGame() {
     context.MoveExists = () => context.BOOL.TRUE;
     context.DrawHintArrow = () => {};
     context.PrMove = () => 'e2e4';
-    return { context, text, props, runPending() { if (pending) pending(); } };
+    return { context, text, props, runPending() { const callback = pending; pending = null; if (callback) callback(); } };
 }
 
 test('hint searches without playing a move', () => {
@@ -57,6 +57,7 @@ test('hint searches without playing a move', () => {
     assert.equal(c.brd_hisPly, 0);
     assert.equal(c.brd_side, c.COLOURS.WHITE);
     assert.equal(game.text['#HintStatus'], 'Hint: e2e4');
+    assert.equal(game.text['#HintButton'], 'Show hint (2 left)');
     assert.equal(c.HintThinking, false);
     assert.equal(game.props['#HintButtondisabled'], false);
 });
@@ -70,6 +71,47 @@ test('changing position cancels a pending hint', () => {
     assert.equal(c.HintMove, c.NOMOVE);
     assert.equal(c.srch_thinking, c.BOOL.FALSE);
     assert.equal(game.text['#HintStatus'], '');
+    assert.equal(c.HintsRemaining, 3);
+});
+
+test('three successful hints exhaust the shared allowance until a new game', () => {
+    const game = createGame();
+    const c = game.context;
+    c.GameMode = 'local';
+    for (let i = 0; i < 3; i++) {
+        c.brd_side = i % 2;
+        c.RequestHint();
+        game.runPending();
+        assert.equal(c.HintsRemaining, 2 - i);
+    }
+    assert.equal(game.text['#HintButton'], 'Show hint (0 left)');
+    assert.equal(game.props['#HintButtondisabled'], true);
+    c.RequestHint();
+    assert.equal(c.HintThinking, false);
+
+    for (const name of ['ParseFen', 'ClearPremove', 'PrintBoard', 'SetInitialBoardPieces',
+        'CheckAndSet', 'UpdateMoveHistory', 'ConfigureClock', 'StartClock', 'ContinueModeAfterMove']) {
+        c[name] = () => {};
+    }
+    c.ApplyGameMode = () => c.UpdateHintButton();
+    c.NewGame();
+    assert.equal(c.HintsRemaining, 3);
+    assert.equal(game.text['#HintButton'], 'Show hint (3 left)');
+    assert.equal(game.props['#HintButtondisabled'], false);
+});
+
+test('unavailable hints and timeouts do not consume the allowance', () => {
+    const game = createGame();
+    const c = game.context;
+    c.MoveExists = () => c.BOOL.FALSE;
+    c.RequestHint();
+    game.runPending();
+    assert.equal(c.HintsRemaining, 3);
+    assert.equal(game.text['#HintStatus'], 'No hint is available for this position.');
+    c.UpdateClock = () => c.BOOL.FALSE;
+    c.RequestHint();
+    game.runPending();
+    assert.equal(c.HintsRemaining, 3);
 });
 
 test('hints are unavailable during engine turns and after game over', () => {

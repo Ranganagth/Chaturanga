@@ -15,6 +15,8 @@ var Premove = null;
 var HintMove = NOMOVE;
 var HintTimer = null;
 var HintThinking = false;
+var HintLimit = 3;
+var HintsRemaining = HintLimit;
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -1135,12 +1137,12 @@ function TrailPoint(sq) {
 }
 
 function CanRequestHint() {
-	return GameController.GameOver != BOOL.TRUE && srch_thinking != BOOL.TRUE &&
+	return HintsRemaining > 0 && !HintThinking && GameController.GameOver != BOOL.TRUE && srch_thinking != BOOL.TRUE &&
 		(GameMode == "local" || (GameMode == "human-engine" && brd_side == GameController.PlayerSide));
 }
 
 function UpdateHintButton() {
-	$("#HintButton").prop("disabled", !CanRequestHint());
+	$("#HintButton").text("Show hint (" + HintsRemaining + " left)").prop("disabled", !CanRequestHint());
 }
 
 function ClearHint() {
@@ -1210,6 +1212,7 @@ function RequestHint() {
 			HintMove = srch_best;
 			DrawHintArrow();
 			$("#HintStatus").text("Hint: " + PrMove(HintMove));
+			HintsRemaining--;
 		} catch(error) {
 			console.error("Unable to find a hint", error);
 			$("#HintStatus").text("Could not find a hint. Please try again.");
@@ -1481,6 +1484,7 @@ $("#ShowMoveGuide").change(function() {
 function NewGame() {
 	clearTimeout(SearchTimer);
 	SearchTimer = null;
+	HintsRemaining = HintLimit;
 	srch_thinking = BOOL.FALSE;
 	$("body").removeClass("engine-thinking");
 	$("#Board").attr("aria-busy", "false");
