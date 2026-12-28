@@ -13,6 +13,21 @@
     --shadow: 0 30px 80px rgba(0, 0, 0, 0.42);
 }
 
+body[data-board-theme="walnut"] {
+    --board-light: #ead4ae;
+    --board-dark: #956847;
+}
+
+body[data-board-theme="ocean"] {
+    --board-light: #d7e6e5;
+    --board-dark: #467889;
+}
+
+body[data-board-theme="slate"] {
+    --board-light: #dee0dc;
+    --board-dark: #687281;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -883,6 +898,10 @@ select {
     display: grid;
     gap: 8px;
     margin-top: 14px;
+}
+
+.appearance-card {
+    margin-bottom: 14px;
 }
 
 .mode-card label {

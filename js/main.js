@@ -21,6 +21,7 @@ $(function() {
 		$("#DifficultyChoice").val(savedDifficulty);
 		ApplyDifficulty(savedDifficulty);
 	}
+	InitializeAppearance();
 	NewGame();
 	newGameAjax();
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
@@ -47,6 +48,14 @@ $(function() {
 	});
 	$("#DifficultyChoice").on("change", function() {
 		ApplyDifficulty($(this).val());
+	});
+	$("#BoardThemeChoice").on("change", function() {
+		var theme = $(this).val();
+		if(ApplyBoardTheme(theme)) localStorage.setItem("chaturanga-board-theme", theme);
+	});
+	$("#PieceSetChoice").on("change", function() {
+		var pieceSet = $(this).val();
+		if(ApplyPieceSet(pieceSet)) localStorage.setItem("chaturanga-piece-set", pieceSet);
 	});
 	$("#SoundMuted").on("change", function() {
 		var isMuted = $(this).prop("checked");

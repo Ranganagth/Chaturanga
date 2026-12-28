@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.5**
+Current version: **2.8.6**
 
 ## Versioning rule
 
@@ -46,8 +46,8 @@ Current version: **2.8.5**
 
 ## Appearance and accessibility
 
-- [ ] Multiple board color themes
-- [ ] Multiple piece sets
+- [x] Multiple board color themes — 2.8.6
+- [x] Multiple piece sets — 2.8.6
 - [ ] Keyboard square navigation
 - [ ] Enter to select/move and Escape to cancel
 - [ ] Full-screen/focus keyboard shortcut
@@ -93,3 +93,4 @@ Current version: **2.8.5**
 - Opening name and variation detection — 2.8.0
 - Hint action with best-move arrow — 2.8.3
 - Three hints per game — 2.8.5
+- Board themes and piece styles — 2.8.6

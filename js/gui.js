@@ -17,6 +17,17 @@ var HintTimer = null;
 var HintThinking = false;
 var HintLimit = 3;
 var HintsRemaining = HintLimit;
+var BoardThemes = ["forest", "walnut", "ocean", "slate"];
+var PieceSets = ["original", "modern"];
+var PieceSet = "original";
+var ModernPieceShapes = {
+	P: '<circle cx="24" cy="12" r="5"/><path d="M18 18 Q24 21 30 18 L28 25 Q29 30 33 33 L15 33 Q19 30 20 25 Z"/>',
+	R: '<path d="M12 9 V17 L16 20 L17 30 L14 33 H34 L31 30 L32 20 L36 17 V9 H31 V13 H27 V9 H21 V13 H17 V9 Z"/>',
+	N: '<path d="M14 33 L17 28 Q15 24 16 19 L12 21 L10 17 L17 10 L18 6 L22 9 Q34 8 34 22 L31 29 L34 33 Z"/><circle cx="22" cy="14" r="1.2" fill="STROKE" stroke="none"/>',
+	B: '<circle cx="24" cy="8" r="2.5"/><path d="M24 11 Q34 18 29 24 L28 28 L33 33 H15 L20 28 L19 24 Q14 18 24 11 Z"/><path d="M22 20 L27 15" fill="none"/>',
+	Q: '<circle cx="10" cy="12" r="2.5"/><circle cx="19" cy="8" r="2.5"/><circle cx="29" cy="8" r="2.5"/><circle cx="38" cy="12" r="2.5"/><path d="M11 15 L16 30 H32 L37 15 L29 23 L24 11 L19 23 Z M15 33 H33"/>',
+	K: '<path d="M24 5 V14 M20 9 H28" fill="none"/><path d="M24 14 Q32 8 34 17 Q35 22 30 28 L33 33 H15 L18 28 Q13 22 14 17 Q16 8 24 14 Z"/>'
+};
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
 var MirrorRanks = [ RANKS.RANK_8, RANKS.RANK_7, RANKS.RANK_6, RANKS.RANK_5, RANKS.RANK_4, RANKS.RANK_3, RANKS.RANK_2, RANKS.RANK_1 ];
@@ -1073,18 +1084,68 @@ function ShowLegalMoves(from) {
 	}
 }
 
+function ApplyBoardTheme(theme) {
+	if(BoardThemes.indexOf(theme) == -1) {
+		console.error("Unknown board theme:", theme);
+		return false;
+	}
+	$("body").attr("data-board-theme", theme);
+	return true;
+}
+
+function PieceImageSource(pce) {
+	var side = SideChar[PieceCol[pce]];
+	var type = PceChar[pce].toUpperCase();
+	if(PieceSet == "original") return "images/" + side + type + ".png";
+	var fill = side == "w" ? "#f6ead1" : "#26343b";
+	var stroke = side == "w" ? "#303b3c" : "#e4d8bd";
+	var shape = ModernPieceShapes[type].replace(/STROKE/g, stroke);
+	var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' +
+		'<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
+		shape + '<path d="M13 34 H35 L37 39 H11 Z"/></g></svg>';
+	return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+function ApplyPieceSet(pieceSet) {
+	if(PieceSets.indexOf(pieceSet) == -1) {
+		console.error("Unknown piece style:", pieceSet);
+		return false;
+	}
+	PieceSet = pieceSet;
+	$(".Piece").each(function() {
+		var $piece = $(this);
+		$piece.attr("src", PieceImageSource(parseInt($piece.attr("data-piece"), 10)));
+	});
+	return true;
+}
+
+function InitializeAppearance() {
+	var theme = localStorage.getItem("chaturanga-board-theme") || "forest";
+	var pieceSet = localStorage.getItem("chaturanga-piece-set") || "original";
+	if(!ApplyBoardTheme(theme)) {
+		theme = "forest";
+		ApplyBoardTheme(theme);
+	}
+	if(!ApplyPieceSet(pieceSet)) {
+		pieceSet = "original";
+		ApplyPieceSet(pieceSet);
+	}
+	$("#BoardThemeChoice").val(theme);
+	$("#PieceSetChoice").val(pieceSet);
+}
+
 function AddGUIPiece(sq,pce,animate) {
 	var displaySq = DisplaySquare(sq);
 	var rank = RanksBrd[displaySq];
 	var file = FilesBrd[displaySq];
 	var rankName = "rank" + (rank + 1);	
 	var fileName = "file" + (file + 1);	
-	var pieceFileName = "images/" + SideChar[PieceCol[pce]] + PceChar[pce].toUpperCase() + ".png";
 	var image = $("<img>", {
-		src: pieceFileName,
+		src: PieceImageSource(pce),
 		"class": "Piece " + rankName + " " + fileName + (animate ? " Captured" : ""),
 		alt: "",
 		"data-game-square": sq,
+		"data-piece": pce,
 		draggable: true
 	});
 	$("#Board").append(image);
