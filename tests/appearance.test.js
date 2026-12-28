@@ -68,6 +68,28 @@ test('modern set has distinct artwork for each piece and color, including promot
     }
 });
 
+for (const style of ['classic', 'geometric']) {
+    test(`${style} pieces restore from saved preference and preserve board positions`, () => {
+        const game = createGame({ 'chaturanga-piece-set': style });
+        game.context.InitializeAppearance();
+        assert.equal(game.values['#PieceSetChoice'], style);
+        assert.equal(game.pieces[0]['data-game-square'], '35');
+        assert.equal(game.pieces[1]['data-game-square'], '94');
+        assert.equal(game.pieces[0].src, game.context.PieceImageSource(game.context.PIECES.wP));
+        assert.equal(game.pieces[1].src, game.context.PieceImageSource(game.context.PIECES.bQ));
+        const images = Array.from({ length: 12 }, (_, i) => game.context.PieceImageSource(i + 1));
+        assert.equal(new Set(images).size, 12);
+        game.context.ApplyPieceSet('modern');
+        for (let i = 0; i < images.length; i++) {
+            assert.notEqual(images[i], game.context.PieceImageSource(i + 1));
+        }
+        game.context.ApplyPieceSet(style === 'classic' ? 'geometric' : 'classic');
+        for (let i = 0; i < images.length; i++) {
+            assert.notEqual(images[i], game.context.PieceImageSource(i + 1));
+        }
+    });
+}
+
 test('invalid saved appearance is reported and falls back to original defaults', () => {
     const game = createGame({ 'chaturanga-board-theme': 'invalid', 'chaturanga-piece-set': 'invalid' });
     game.context.InitializeAppearance();

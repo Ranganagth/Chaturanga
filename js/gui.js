@@ -18,7 +18,7 @@ var HintThinking = false;
 var HintLimit = 3;
 var HintsRemaining = HintLimit;
 var BoardThemes = ["forest", "walnut", "ocean", "slate"];
-var PieceSets = ["original", "modern"];
+var PieceSets = ["original", "modern", "classic", "geometric"];
 var PieceSet = "original";
 var ModernPieceShapes = {
 	P: '<circle cx="24" cy="12" r="5"/><path d="M18 18 Q24 21 30 18 L28 25 Q29 30 33 33 L15 33 Q19 30 20 25 Z"/>',
@@ -27,6 +27,27 @@ var ModernPieceShapes = {
 	B: '<circle cx="24" cy="8" r="2.5"/><path d="M24 11 Q34 18 29 24 L28 28 L33 33 H15 L20 28 L19 24 Q14 18 24 11 Z"/><path d="M22 20 L27 15" fill="none"/>',
 	Q: '<circle cx="10" cy="12" r="2.5"/><circle cx="19" cy="8" r="2.5"/><circle cx="29" cy="8" r="2.5"/><circle cx="38" cy="12" r="2.5"/><path d="M11 15 L16 30 H32 L37 15 L29 23 L24 11 L19 23 Z M15 33 H33"/>',
 	K: '<path d="M24 5 V14 M20 9 H28" fill="none"/><path d="M24 14 Q32 8 34 17 Q35 22 30 28 L33 33 H15 L18 28 Q13 22 14 17 Q16 8 24 14 Z"/>'
+};
+var ClassicPieceShapes = {
+	P: '<circle cx="24" cy="12" r="4.5"/><path d="M20 17 H28 L29 19 L27 21 Q28 27 32 30 H16 Q20 27 21 21 L19 19 Z"/>',
+	R: '<path d="M13 8 H18 V12 H21 V8 H27 V12 H30 V8 H35 V16 L31 19 L30 27 L33 30 H15 L18 27 L17 19 L13 16 Z"/><path d="M17 18 H31" fill="none"/>',
+	N: '<path d="M14 30 Q18 26 18 21 L13 23 L10 19 L15 13 L19 12 L20 7 L24 10 Q33 10 34 19 Q35 24 31 30 Z"/><circle cx="22" cy="15" r="1" fill="STROKE" stroke="none"/><path d="M17 25 Q22 27 28 26" fill="none"/>',
+	B: '<circle cx="24" cy="8" r="2"/><path d="M24 10 Q32 15 31 20 Q31 23 28 24 L28 27 L32 30 H16 L20 27 L20 24 Q17 23 17 20 Q16 15 24 10 Z"/><path d="M21 19 L27 14 M20 25 H28" fill="none"/>',
+	Q: '<circle cx="12" cy="13" r="2"/><circle cx="19" cy="9" r="2"/><circle cx="29" cy="9" r="2"/><circle cx="36" cy="13" r="2"/><path d="M12 15 L16 27 H32 L36 15 L29 21 L24 12 L19 21 Z M16 30 H32"/><path d="M16 27 H32" fill="none"/>',
+	K: '<path d="M24 5 V13 M20 9 H28" fill="none"/><path d="M24 13 Q29 10 32 14 Q35 18 31 24 L29 27 L32 30 H16 L19 27 L17 24 Q13 18 16 14 Q19 10 24 13 Z"/><path d="M19 26 H29" fill="none"/>'
+};
+var GeometricPieceShapes = {
+	P: '<path d="M24 7 L30 13 L24 19 L18 13 Z M21 20 H27 L31 31 H17 Z"/>',
+	R: '<path d="M13 8 H19 V13 H22 V8 H26 V13 H29 V8 H35 V18 L31 21 V31 H17 V21 L13 18 Z"/><path d="M18 22 H30" fill="none"/>',
+	N: '<path d="M14 31 L18 23 L12 23 L10 19 L18 10 L20 6 L25 10 L32 13 L35 22 L32 31 Z"/><path d="M21 15 H23 M22 26 H31" fill="none"/>',
+	B: '<path d="M24 6 L32 18 L28 24 L30 31 H18 L20 24 L16 18 Z"/><path d="M20 19 L27 12 M20 25 H28" fill="none"/>',
+	Q: '<path d="M10 12 L18 20 L24 8 L30 20 L38 12 L33 31 H15 Z"/><circle cx="10" cy="10" r="1.5"/><circle cx="24" cy="6" r="1.5"/><circle cx="38" cy="10" r="1.5"/>',
+	K: '<path d="M24 4 V13 M20 8 H28" fill="none"/><path d="M16 14 H32 L35 20 L29 26 L31 31 H17 L19 26 L13 20 Z"/><path d="M19 23 H29" fill="none"/>'
+};
+var PieceArtwork = {
+	modern: { shapes: ModernPieceShapes, white: "#f6ead1", black: "#26343b", whiteStroke: "#303b3c", blackStroke: "#e4d8bd", base: '<path d="M13 34 H35 L37 39 H11 Z"/>' },
+	classic: { shapes: ClassicPieceShapes, white: "#f3dfb2", black: "#51331f", whiteStroke: "#543c2a", blackStroke: "#f3dfb2", base: '<path d="M12 32 H36 L37 35 H11 Z M10 36 H38 L39 40 H9 Z"/>' },
+	geometric: { shapes: GeometricPieceShapes, white: "#f1f0fa", black: "#393653", whiteStroke: "#393653", blackStroke: "#efebfa", base: '<path d="M12 34 H36 L39 40 H9 Z"/>' }
 };
 
 var MirrorFiles = [ FILES.FILE_H, FILES.FILE_G, FILES.FILE_F, FILES.FILE_E, FILES.FILE_D, FILES.FILE_C, FILES.FILE_B, FILES.FILE_A ];
@@ -1097,12 +1118,13 @@ function PieceImageSource(pce) {
 	var side = SideChar[PieceCol[pce]];
 	var type = PceChar[pce].toUpperCase();
 	if(PieceSet == "original") return "images/" + side + type + ".png";
-	var fill = side == "w" ? "#f6ead1" : "#26343b";
-	var stroke = side == "w" ? "#303b3c" : "#e4d8bd";
-	var shape = ModernPieceShapes[type].replace(/STROKE/g, stroke);
+	var artwork = PieceArtwork[PieceSet];
+	var fill = side == "w" ? artwork.white : artwork.black;
+	var stroke = side == "w" ? artwork.whiteStroke : artwork.blackStroke;
+	var shape = artwork.shapes[type].replace(/STROKE/g, stroke);
 	var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' +
 		'<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
-		shape + '<path d="M13 34 H35 L37 39 H11 Z"/></g></svg>';
+		shape + artwork.base + '</g></svg>';
 	return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
