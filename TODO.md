@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.13**
+Current version: **2.9.0**
 
 ## Versioning rule
 
@@ -59,7 +59,7 @@ Current version: **2.8.13**
 
 - [ ] Persist guide, sound, theme, and thinking-time settings
 - [ ] Persist focus-mode preference
-- [ ] Recent-games history
+- [x] Recent-games history — 2.9.0
 - [x] Copy current FEN action — 2.8.12
 - [ ] Copy game PGN action
 - [x] Export and print game notation — 2.8.13
@@ -100,3 +100,4 @@ Current version: **2.8.13**
 - Saved high-contrast board option — 2.8.11
 - Copy current FEN with clipboard feedback — 2.8.12
 - Print-friendly complete move notation and existing PGN download — 2.8.13
+- Twenty recent games with automatic saving, manual saving, and reopening — 2.9.0

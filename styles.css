@@ -1045,6 +1045,22 @@ select {
     margin-top: 14px;
 }
 
+.recent-games-help,
+#RecentGamesStatus {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+#RecentGamesStatus {
+    margin-bottom: 0;
+    color: var(--gold-bright);
+}
+
+#RecentGamesStatus:empty {
+    display: none;
+}
+
 .print-heading {
     display: none;
 }

@@ -3,6 +3,12 @@ UserMove.from = SQUARES.NO_SQ;
 UserMove.to = SQUARES.NO_SQ;
 var LastMoveTrail = null;
 var MoveRecords = [];
+var CurrentGameFen = START_FEN;
+var CurrentGameResult = "*";
+var PgnLoading = false;
+var RecentGames = [];
+var RecentGamesReady = false;
+var RecentGameId = null;
 var PromotionPending = null;
 var ClockInterval = null;
 var ClockRunning = BOOL.FALSE;
@@ -108,10 +114,12 @@ function UpdateClock() {
 		$("body").removeClass("engine-thinking");
 		$("#Board").attr("aria-busy", "false");
 		GameController.GameOver = BOOL.TRUE;
+		CurrentGameResult = loser == COLOURS.WHITE ? "0-1" : "1-0";
 		$("#GameStatus").text("GAME OVER {timeout - " + (loser == COLOURS.WHITE ? "Black" : "White") + " wins}");
 		UpdateClockDisplay();
 		UpdateTurnDisplay();
 		UpdateHintButton();
+		if(RecentGamesReady) SaveRecentGame(false);
 		return BOOL.FALSE;
 	}
 	UpdateClockDisplay();
@@ -364,6 +372,8 @@ function BuildSan(move) {
 }
 
 function RecordMove(move, san) {
+	CurrentGameResult = "*";
+	GameController.GameSaved = BOOL.FALSE;
 	if(brd_hisPly <= MoveRecords.length) MoveRecords.length = brd_hisPly - 1;
 	MoveRecords.push({
 		move: move,
@@ -409,7 +419,7 @@ function MoveRecordLine() {
 	var line = [];
 	for(var i = 0; i < brd_hisPly && i < MoveRecords.length; ++i) {
 		line.push(PrSq(MoveRecords[i].from) + PrSq(MoveRecords[i].to) +
-			(MoveRecords[i].move & MFLAGPROM ? PceChar[PROMOTED(MoveRecords[i].move)].toLower() : ""));
+			(MoveRecords[i].move & MFLAGPROM ? PceChar[PROMOTED(MoveRecords[i].move)].toLowerCase() : ""));
 	}
 	return line.join(" ");
 }
@@ -439,15 +449,19 @@ function UpdateOpening() {
 
 function UpdateMoveHistory() {
 	var html = "";
-	for(var i = 0; i < MoveRecords.length; i += 2) {
-		var white = MoveRecords[i];
-		var black = MoveRecords[i + 1];
-		var currentWhite = brd_hisPly == i + 1 ? " current" : "";
-		var currentBlack = brd_hisPly == i + 2 ? " current" : "";
+	var fields = CurrentGameFen.split(/\s+/);
+	var offset = fields[1] == "b" ? 1 : 0;
+	for(var i = 0; i < MoveRecords.length + offset; i += 2) {
+		var whitePly = i - offset + 1;
+		var blackPly = i - offset + 2;
+		var white = MoveRecords[whitePly - 1];
+		var black = MoveRecords[blackPly - 1];
+		var currentWhite = brd_hisPly == whitePly ? " current" : "";
+		var currentBlack = brd_hisPly == blackPly ? " current" : "";
 		html += '<div class="move-row">';
-		html += "<span>" + (i / 2 + 1) + ".</span>";
-		html += '<button type="button" class="' + currentWhite + '" data-ply="' + (i + 1) + '">' + (white ? white.san : "") + '</button>';
-		html += '<button type="button" class="' + currentBlack + '" data-ply="' + (i + 2) + '">' + (black ? black.san : "") + '</button>';
+		html += "<span>" + (Number(fields[5]) + i / 2) + ".</span>";
+		html += '<button type="button" class="' + currentWhite + '" data-ply="' + whitePly + '"' + (white ? "" : " disabled") + '>' + (white ? white.san : "") + '</button>';
+		html += '<button type="button" class="' + currentBlack + '" data-ply="' + blackPly + '"' + (black ? "" : " disabled") + '>' + (black ? black.san : "") + '</button>';
 		html += "</div>";
 	}
 	$("#MoveHistory").html(html);
@@ -465,33 +479,143 @@ function UpdateMoveHistory() {
 	}
 }
 
+function InitializeRecentGames() {
+	try {
+		var stored = localStorage.getItem("chaturanga-recent-games-v1");
+		var data = stored ? JSON.parse(stored) : { version: 1, games: [] };
+		if(data.version !== 1 || !Array.isArray(data.games) || data.games.length > 20 ||
+			data.games.some(function(game) {
+				return !game || typeof game.id != "string" || !game.id ||
+					typeof game.pgn != "string" || !game.pgn.trim() ||
+					typeof game.savedAt != "string" || !Number.isFinite(Date.parse(game.savedAt)) ||
+					!Number.isSafeInteger(game.plyCount) || game.plyCount < 1 ||
+					["human-engine", "local", "engine-engine"].indexOf(game.mode) == -1 ||
+					["*", "1-0", "0-1", "1/2-1/2"].indexOf(game.result) == -1;
+			}) || new Set(data.games.map(function(game) { return game.id; })).size != data.games.length) {
+			throw new Error("Invalid recent-games history");
+		}
+		RecentGames = data.games;
+		RecentGamesReady = true;
+	} catch(error) {
+		console.error("Unable to read recent games", error);
+		RecentGamesReady = false;
+		$("#RecentGamesStatus").text("Saved history could not be read. Download PGN to keep your game.");
+		$("#SaveRecentGameButton, #OpenRecentGameButton").prop("disabled", true);
+		return;
+	}
+	RenderRecentGames();
+}
+
+function RenderRecentGames() {
+	var select = document.getElementById("RecentGameChoice");
+	select.textContent = "";
+	RecentGames.forEach(function(game) {
+		var option = document.createElement("option");
+		option.value = game.id;
+		option.textContent = new Date(game.savedAt).toLocaleString() + " · " +
+			game.plyCount + (game.plyCount == 1 ? " move · " : " moves · ") + (game.result == "*" ? "Unfinished" : game.result);
+		select.appendChild(option);
+	});
+	select.disabled = RecentGames.length == 0;
+	$("#OpenRecentGameButton").prop("disabled", RecentGames.length == 0);
+	$("#RecentGamesCount").text(RecentGames.length + " / 20");
+}
+
+function SaveRecentGame(manual) {
+	if(!RecentGamesReady) {
+		$("#RecentGamesStatus").text("Saved history is unavailable. Download PGN to keep your game.");
+		return false;
+	}
+	if(!MoveRecords.length) {
+		if(manual) $("#RecentGamesStatus").text("Play at least one move before saving.");
+		return !manual;
+	}
+	var pgn = ExportPgn();
+	var previous = RecentGames.find(function(game) { return game.id == RecentGameId; });
+	if(previous && previous.pgn == pgn && previous.mode == GameMode) {
+		GameController.GameSaved = BOOL.TRUE;
+		if(manual) $("#RecentGamesStatus").text("Game is already saved.");
+		return true;
+	}
+	var game = {
+		id: RecentGameId || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
+		savedAt: new Date().toISOString(),
+		pgn: pgn,
+		plyCount: MoveRecords.length,
+		mode: GameMode,
+		result: CurrentGameResult
+	};
+	var next = [game].concat(RecentGames.filter(function(entry) { return entry.id != game.id; })).slice(0, 20);
+	try {
+		localStorage.setItem("chaturanga-recent-games-v1", JSON.stringify({ version: 1, games: next }));
+	} catch(error) {
+		console.error("Unable to save recent game", error);
+		$("#RecentGamesStatus").text("Game could not be saved. Download PGN before starting another game.");
+		return false;
+	}
+	RecentGames = next;
+	RecentGameId = game.id;
+	GameController.GameSaved = BOOL.TRUE;
+	RenderRecentGames();
+	$("#RecentGamesStatus").text("Game saved.");
+	return true;
+}
+
+function OpenRecentGame() {
+	var id = $("#RecentGameChoice").val();
+	var game = RecentGames.find(function(entry) { return entry.id == id; });
+	if(!game) {
+		console.error("Saved game was not found:", id);
+		$("#RecentGamesStatus").text("Select a saved game to open.");
+		return;
+	}
+	if(!SaveRecentGame(false)) return;
+	var updated = RecentGames.find(function(entry) { return entry.id == id; });
+	if(updated) game = updated;
+	$("#GameModeChoice").val("local");
+	$("#ClockPreset").val("off");
+	GameMode = "local";
+	try {
+		if(LoadPgn(game.pgn, game.id) != BOOL.TRUE) {
+			$("#RecentGamesStatus").text("Saved game could not be opened. See the game status for details.");
+			return;
+		}
+	} catch(error) {
+		console.error("Unable to open saved game", error);
+		$("#RecentGamesStatus").text("Saved game could not be opened. Your previous game remains saved.");
+		return;
+	}
+	$("#RecentGamesStatus").text("Saved game opened for untimed local play.");
+}
+
 function ExportPgn() {
 	var today = new Date();
 	var date = today.getFullYear() + "." +
 		String(today.getMonth() + 1).padStart(2, "0") + "." +
 		String(today.getDate()).padStart(2, "0");
+	var whiteName = GameMode == "local" ? "Player 1" : GameMode == "engine-engine" || GameController.PlayerSide == COLOURS.BLACK ? "Chaturanga Engine" : "Player";
+	var blackName = GameMode == "local" ? "Player 2" : GameMode == "engine-engine" || GameController.PlayerSide != COLOURS.BLACK ? "Chaturanga Engine" : "Player";
 	var headers =
 		'[Event "Casual Game"]\n' +
 		'[Site "Chaturanga"]\n' +
 		'[Date "' + date + '"]\n' +
 		'[Round "1"]\n' +
-		'[White "Player"]\n' +
-		'[Black "Chaturanga Engine"]\n' +
-		'[Result "*"]\n';
+		'[White "' + whiteName + '"]\n' +
+		'[Black "' + blackName + '"]\n' +
+		'[Result "' + CurrentGameResult + '"]\n';
+	if(CurrentGameFen != START_FEN) headers += '[SetUp "1"]\n[FEN "' + CurrentGameFen + '"]\n';
+	var fields = CurrentGameFen.split(/\s+/);
+	var side = fields[1];
+	var number = Number(fields[5]);
 	var movetext = "";
-	for(var i = 0; i < MoveRecords.length; i += 2) {
-		movetext += (i / 2 + 1) + ". ";
-		if(MoveRecords[i]) movetext += MoveRecords[i].san + " ";
-		if(MoveRecords[i + 1]) movetext += MoveRecords[i + 1].san + " ";
+	for(var i = 0; i < MoveRecords.length; i++) {
+		if(side == "w") movetext += number + ". ";
+		else if(i == 0) movetext += number + "... ";
+		movetext += MoveRecords[i].san + " ";
+		if(side == "b") number++;
+		side = side == "w" ? "b" : "w";
 	}
-	if(GameController.GameOver == BOOL.TRUE) {
-		var status = $("#GameStatus").text();
-		if(status.indexOf("black mates") != -1) movetext += "1-0 ";
-		else if(status.indexOf("white mates") != -1) movetext += "0-1 ";
-		else movetext += "1/2-1/2 ";
-	} else {
-		movetext += "* ";
-	}
+	movetext += CurrentGameResult;
 	return headers + '\n' + $.trim(movetext);
 }
 
@@ -516,7 +640,7 @@ function ParsePgnMove(token) {
 		var from = SqFromAlg(token.substr(0, 2));
 		var to = SqFromAlg(token.substr(2, 2));
 		if(token.length == 5) {
-			var promotedChar = token.charAt(4).toLower();
+			var promotedChar = token.charAt(4).toLowerCase();
 			var promotion = promotedChar == "n" ? (brd_side == COLOURS.WHITE ? PIECES.wN : PIECES.bN)
 				: promotedChar == "r" ? (brd_side == COLOURS.WHITE ? PIECES.wR : PIECES.bR)
 				: promotedChar == "b" ? (brd_side == COLOURS.WHITE ? PIECES.wB : PIECES.bB)
@@ -539,13 +663,31 @@ function ParsePgnMove(token) {
 	return NOMOVE;
 }
 
-function LoadPgn(pgn) {
+function LoadPgn(pgn, recentId) {
 	if(!pgn || !$.trim(pgn)) {
 		$("#GameStatus").text("PGN is empty");
 		return BOOL.FALSE;
 	}
+	if(!recentId && RecentGamesReady && !SaveRecentGame(false)) return BOOL.FALSE;
 	var fen = ParsePgnHeader(pgn, "FEN") || START_FEN;
-	ParseFen(fen);
+	try {
+		ParseFen(fen);
+	} catch(error) {
+		console.error("Unable to load PGN position", error);
+		$("#GameStatus").text("PGN contains an invalid starting position");
+		return BOOL.FALSE;
+	}
+	CurrentGameFen = BoardToFen();
+	CurrentGameResult = "*";
+	RecentGameId = recentId || null;
+	GameController.GameSaved = BOOL.FALSE;
+	clearTimeout(SearchTimer);
+	SearchTimer = null;
+	ClearHint();
+	srch_stop = BOOL.TRUE;
+	srch_thinking = BOOL.FALSE;
+	ConfigureClock($("#ClockPreset").val());
+	HintsRemaining = HintLimit;
 	MoveRecords = [];
 	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;
@@ -555,21 +697,34 @@ function LoadPgn(pgn) {
 	ApplyGameMode(GameMode);
 	GameController.GameOver = BOOL.FALSE;
 	var tokens = ExtractPgnMovetext(pgn);
-	for(var i = 0; i < tokens.length; ++i) {
-		var move = ParsePgnMove(tokens[i]);
-		if(move == NOMOVE) {
-			$("#GameStatus").text("PGN error at move " + (i + 1) + ": " + tokens[i]);
-			return BOOL.FALSE;
+	PgnLoading = true;
+	try {
+		for(var i = 0; i < tokens.length; ++i) {
+			var move = ParsePgnMove(tokens[i]);
+			if(move == NOMOVE) {
+				$("#GameStatus").text("PGN error at move " + (i + 1) + ": " + tokens[i]);
+				return BOOL.FALSE;
+			}
+			var san = BuildSan(move);
+			MakeMove(move);
+			MoveGUIPiece(move, san);
+			CheckAndSet();
 		}
-		var san = BuildSan(move);
-		MakeMove(move);
-		MoveGUIPiece(move, san);
-		CheckAndSet();
+	} finally {
+		PgnLoading = false;
+	}
+	var result = ParsePgnHeader(pgn, "Result");
+	if(result == "1-0" || result == "0-1" || result == "1/2-1/2") {
+		CurrentGameResult = result;
+		GameController.GameOver = BOOL.TRUE;
 	}
 	ConfigureClock($("#ClockPreset").val());
 	UpdateMoveHistory();
 	$("#PgnText").val(pgn);
-	$("#GameStatus").text("PGN loaded — " + tokens.length + " moves");
+	$("#GameStatus").text("PGN loaded — " + tokens.length + " moves" + (CurrentGameResult != "*" ? " (" + CurrentGameResult + ")" : ""));
+	UpdateTurnDisplay();
+	UpdateHintButton();
+	if(RecentGamesReady && GameController.GameOver == BOOL.TRUE) SaveRecentGame(false);
 	StartClock();
 	ContinueModeAfterMove();
 	return BOOL.TRUE;
@@ -617,8 +772,13 @@ function PlaySound(kind) {
 }
 
 $("#SetFen").click(function () {
+	if(RecentGamesReady && !SaveRecentGame(false)) return;
 	var fenStr = $("#fenIn").val();	
 	ParseFen(fenStr);
+	CurrentGameFen = BoardToFen();
+	CurrentGameResult = "*";
+	RecentGameId = null;
+	GameController.GameSaved = BOOL.FALSE;
 	MoveRecords = [];
 	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;
@@ -714,13 +874,16 @@ function ClickedSquare(pageX, pageY) {
 
 function CheckAndSet() {
 	var gameEnded = CheckResult();
+	if(brd_hisPly == MoveRecords.length && CurrentGameResult != "*" && !PgnLoading) {
+		gameEnded = BOOL.TRUE;
+		if($("#GameStatus").text().indexOf("GAME") != 0) $("#GameStatus").text("GAME OVER (" + CurrentGameResult + ")");
+	}
 	var checkState = UpdateCheckIndicators();
 	if(gameEnded != BOOL.TRUE) {
 		GameController.GameOver = BOOL.FALSE;
 		$("#GameStatus").text(checkState.inCheck ? "CHECK — " + (brd_side == COLOURS.WHITE ? "White" : "Black") + " king" : "");
 	} else {
 		GameController.GameOver = BOOL.TRUE;
-		GameController.GameSaved = BOOL.TRUE; // save the game here
 	}
 	if(MoveRecords.length && brd_hisPly == MoveRecords.length) {
 		var lastRecord = MoveRecords[MoveRecords.length - 1];
@@ -728,6 +891,12 @@ function CheckAndSet() {
 		if(status.indexOf("mates") != -1 && lastRecord.san.slice(-1) != "#") lastRecord.san += "#";
 		else if(status.indexOf("CHECK") != -1 && lastRecord.san.slice(-1) != "+") lastRecord.san += "+";
 		UpdateMoveHistory();
+	}
+	if(brd_hisPly == MoveRecords.length) {
+		if(gameEnded == BOOL.TRUE && CurrentGameResult == "*") {
+			CurrentGameResult = $("#GameStatus").text().indexOf("GAME DRAWN") != -1 ? "1/2-1/2" : brd_side == COLOURS.WHITE ? "0-1" : "1-0";
+		}
+		if(gameEnded == BOOL.TRUE && RecentGamesReady && !PgnLoading) SaveRecentGame(false);
 	}
 	//var fenStr = BoardToFen();
 	 $("#currentFenSpan").text(BoardToFen());
@@ -1451,6 +1620,8 @@ function PerformTakeback() {
 	ClockInterval = null;
 	TakeMove();
 	MoveRecords.length = brd_hisPly;
+	CurrentGameResult = "*";
+	GameController.GameSaved = BOOL.FALSE;
 	brd_ply = 0;
 	SetInitialBoardPieces();
 	$("#currentFenSpan").text(BoardToFen());
@@ -1507,6 +1678,11 @@ $("#LoadPgnButton").click(function() {
 	LoadPgn($("#PgnText").val());
 });
 
+$("#SaveRecentGameButton").click(function() {
+	SaveRecentGame(true);
+});
+$("#OpenRecentGameButton").click(OpenRecentGame);
+
 $("#PromotionDialog [data-promotion]").click(function() {
 	var choice = $(this).attr("data-promotion");
 	document.getElementById("PromotionDialog").close();
@@ -1559,6 +1735,7 @@ $("#ShowMoveGuide").change(function() {
 });
 
 function NewGame() {
+	if(RecentGamesReady && !SaveRecentGame(false)) return BOOL.FALSE;
 	clearTimeout(SearchTimer);
 	SearchTimer = null;
 	HintsRemaining = HintLimit;
@@ -1566,6 +1743,9 @@ function NewGame() {
 	$("body").removeClass("engine-thinking");
 	$("#Board").attr("aria-busy", "false");
 	ParseFen(START_FEN);
+	CurrentGameFen = START_FEN;
+	CurrentGameResult = "*";
+	RecentGameId = null;
 	MoveRecords = [];
 	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;
@@ -1582,11 +1762,11 @@ function NewGame() {
 	if((GameController.BoardFlipped == BOOL.TRUE) != flip) $("#FlipButton").click();
 	StartClock();
 	ContinueModeAfterMove();
+	return BOOL.TRUE;
 }
 
 $("#NewGameButton").click(function () {	
-	NewGame();
-	newGameAjax();
+	if(NewGame() == BOOL.TRUE) newGameAjax();
 });
 
 function newGameAjax() {

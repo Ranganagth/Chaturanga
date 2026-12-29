@@ -252,6 +252,19 @@
                 <small id="OpeningVariation">No opening identified</small>
             </section>
 
+            <section class="control-card mode-card" aria-label="Recent games">
+                <div class="section-heading">
+                    <h2>Recent games</h2>
+                    <span id="RecentGamesCount">0 / 20</span>
+                </div>
+                <p class="recent-games-help">Saved on this browser when a game ends or before a new game. Reopening uses untimed local play.</p>
+                <button type="button" id="SaveRecentGameButton">Save game</button>
+                <label for="RecentGameChoice">Saved games</label>
+                <select id="RecentGameChoice" disabled></select>
+                <button type="button" id="OpenRecentGameButton" disabled>Open saved game</button>
+                <p id="RecentGamesStatus" role="status" aria-live="polite"></p>
+            </section>
+
             <details class="fen-panel pgn-panel">
                 <summary>PGN save and load</summary>
                 <div class="pgn-actions">
@@ -277,7 +290,7 @@
                     <p id="FenCopyStatus" role="status" aria-live="polite"></p>
                 </div>
             </details>
-            <a href="versionHist.html" id="versionLink">Version 2.8.13</a>
+            <a href="versionHist.html" id="versionLink">Version 2.9.0</a>
         </aside>
     </main>
 

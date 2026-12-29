@@ -24,6 +24,7 @@ $(function() {
 	InitializeAppearance();
 	InitializeHighContrastBoard();
 	InitializeMotionPreference();
+	InitializeRecentGames();
 	NewGame();
 	newGameAjax();
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
