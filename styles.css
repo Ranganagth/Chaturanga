@@ -1045,6 +1045,26 @@ select {
     margin-top: 14px;
 }
 
+.print-heading {
+    display: none;
+}
+
+#PrintNotationButton {
+    min-height: 34px;
+    margin-top: 10px;
+    border-color: var(--line);
+}
+
+#PrintNotationStatus {
+    margin: 8px 0 0;
+    color: var(--gold-bright);
+    font-size: 11px;
+}
+
+#PrintNotationStatus:empty {
+    display: none;
+}
+
 .move-history {
     max-height: 150px;
     overflow-y: auto;
@@ -1430,4 +1450,86 @@ body[data-motion="reduced"] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+}
+
+@media print {
+    @page {
+        margin: 15mm;
+    }
+
+    body,
+    body.focus-mode {
+        min-height: 0;
+        color: #000;
+        background: #fff;
+        overflow: visible;
+    }
+
+    .page-glow,
+    .topbar,
+    footer,
+    dialog,
+    #GameContainer > .play-area,
+    #RightColumn > :not(.history-card),
+    .history-navigation,
+    #PrintNotationButton,
+    #PrintNotationStatus {
+        display: none !important;
+    }
+
+    #GameContainer,
+    body.focus-mode #GameContainer,
+    #RightColumn,
+    body.focus-mode #RightColumn {
+        display: block;
+        position: static;
+        width: 100%;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .history-card {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: #fff;
+    }
+
+    .print-heading {
+        display: block;
+        margin: 0 0 16px;
+        font-size: 20pt;
+    }
+
+    .history-card .section-heading h2,
+    .history-card .section-heading span {
+        color: #000;
+    }
+
+    .move-history {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .move-history:empty::before {
+        content: "No moves yet.";
+    }
+
+    .move-row,
+    .move-row.current,
+    .move-row button {
+        color: #000;
+        background: transparent;
+        font-size: 11pt;
+        box-shadow: none;
+    }
+
+    .move-row {
+        break-inside: avoid;
+    }
 }

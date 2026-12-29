@@ -32,6 +32,7 @@ $(function() {
 	SetFocusMode(localStorage.getItem("chaturanga-focus") != "false");
 	$(document).on("keydown", HandleFocusShortcut);
 	$("#CopyFenButton").on("click", CopyCurrentFen);
+	$("#PrintNotationButton").on("click", PrintGameNotation);
 	
 	$("#ThinkTimeChoice").on("change", function() {
 		localStorage.setItem("chaturanga-think-time", $(this).val());
@@ -91,6 +92,16 @@ $(function() {
 	
 	
 });
+
+function PrintGameNotation() {
+	$("#PrintNotationStatus").text("");
+	try {
+		window.print();
+	} catch(error) {
+		console.error("Unable to print game notation", error);
+		$("#PrintNotationStatus").text("Unable to print notation. Download the PGN to save the game instead.");
+	}
+}
 
 async function CopyCurrentFen() {
 	$("#FenCopyStatus").text("");

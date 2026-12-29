@@ -36,6 +36,7 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 9. Press **Alt+Shift+O** to open or close **Options**. The shortcut is inactive while editing text, using a select menu, or responding to a dialog.
 10. Enable **High-contrast board** in Options for white and dark-blue squares. This saved setting keeps your piece style and restores your selected board theme when switched off.
 11. Open **Options → Position (FEN)** and select **Copy FEN** to copy the current board position. If clipboard access is blocked, the panel reports the error so you can copy the displayed position manually.
+12. Choose **Print notation** under **Options → Move history** to print the complete move list or save it as a PDF through your browser's print dialog. Printing hides the board and settings and removes the move list's scroll limit. Use **Download .pgn** under **PGN save and load** for a reusable game file.
 
 ### Dependencies
 
