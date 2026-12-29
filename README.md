@@ -34,6 +34,7 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 7. Choose a **Board theme** and **Piece style** (Original, Modern, Classic, or Geometric) in the controls. Changes apply immediately and are remembered for your next visit.
 8. Under **Options**, choose **Animations**: use your system preference (default), reduce motion, or enable full animations. Your choice applies immediately and is remembered.
 9. Press **Alt+Shift+O** to open or close **Options**. The shortcut is inactive while editing text, using a select menu, or responding to a dialog.
+10. Enable **High-contrast board** in Options for white and dark-blue squares. This saved setting keeps your piece style and restores your selected board theme when switched off.
 
 ### Dependencies
 

@@ -22,6 +22,7 @@ $(function() {
 		ApplyDifficulty(savedDifficulty);
 	}
 	InitializeAppearance();
+	InitializeHighContrastBoard();
 	InitializeMotionPreference();
 	NewGame();
 	newGameAjax();
@@ -100,6 +101,16 @@ function HandleFocusShortcut(event) {
 		document.querySelector("dialog[open]")) return;
 	event.preventDefault();
 	$("#ShowControlsButton").trigger("click").focus();
+}
+
+function InitializeHighContrastBoard() {
+	var enabled = localStorage.getItem("chaturanga-high-contrast") == "true";
+	$("body").attr("data-high-contrast", enabled ? "true" : "false");
+	$("#HighContrastBoard").prop("checked", enabled).on("change", function() {
+		var checked = $(this).prop("checked");
+		$("body").attr("data-high-contrast", checked ? "true" : "false");
+		localStorage.setItem("chaturanga-high-contrast", checked ? "true" : "false");
+	});
 }
 
 function InitializeMotionPreference() {

@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.8.10**
+Current version: **2.8.11**
 
 ## Versioning rule
 
@@ -51,7 +51,7 @@ Current version: **2.8.10**
 - [ ] Keyboard square navigation
 - [ ] Enter to select/move and Escape to cancel
 - [x] Focus-mode keyboard shortcut — 2.8.10
-- [ ] High-contrast board option
+- [x] High-contrast board option — 2.8.11
 - [x] Reduced-motion option — 2.8.9
 - [x] Responsive compact controls for small screens — 2.8.8
 
@@ -97,3 +97,4 @@ Current version: **2.8.10**
 - Board-first viewport layout with compact controls — 2.8.8
 - Saved motion preference with system, reduced, and full animation options — 2.8.9
 - Alt+Shift+O shortcut to toggle Options — 2.8.10
+- Saved high-contrast board option — 2.8.11

@@ -28,6 +28,11 @@ body[data-board-theme="slate"] {
     --board-dark: #687281;
 }
 
+body[data-high-contrast="true"] {
+    --board-light: #ffffff;
+    --board-dark: #35465a;
+}
+
 * {
     box-sizing: border-box;
 }
