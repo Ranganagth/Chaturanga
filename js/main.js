@@ -22,6 +22,7 @@ $(function() {
 		ApplyDifficulty(savedDifficulty);
 	}
 	InitializeAppearance();
+	InitializeMotionPreference();
 	NewGame();
 	newGameAjax();
 	var muted = localStorage.getItem("chaturanga-muted") == "true";
@@ -32,6 +33,7 @@ $(function() {
 	$("#ThinkTimeChoice").on("change", function() {
 		localStorage.setItem("chaturanga-think-time", $(this).val());
 	});
+
 	$("#ShowMoveGuide").on("change", function() {
 		localStorage.setItem("chaturanga-show-guide", $(this).prop("checked") ? "true" : "false");
 	});
@@ -86,6 +88,24 @@ $(function() {
 	
 	
 });
+
+function InitializeMotionPreference() {
+	var preference = localStorage.getItem("chaturanga-motion") || "system";
+	if(["system", "reduced", "full"].indexOf(preference) == -1) {
+		console.error("Invalid saved motion preference:", preference);
+		preference = "system";
+	}
+	$("body").attr("data-motion", preference);
+	$("#MotionChoice").val(preference).on("change", function() {
+		var choice = $(this).val();
+		if(["system", "reduced", "full"].indexOf(choice) == -1) {
+			console.error("Invalid motion preference:", choice);
+			return;
+		}
+		$("body").attr("data-motion", choice);
+		localStorage.setItem("chaturanga-motion", choice);
+	});
+}
 
 function InitBoardVars() {
 

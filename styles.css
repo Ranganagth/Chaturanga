@@ -1390,12 +1390,23 @@ body.engine-thinking .engine-light {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    body:not([data-motion="full"]),
+    body:not([data-motion="full"]) *,
+    body:not([data-motion="full"]) *::before,
+    body:not([data-motion="full"]) *::after {
         scroll-behavior: auto !important;
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+body[data-motion="reduced"],
+body[data-motion="reduced"] *,
+body[data-motion="reduced"] *::before,
+body[data-motion="reduced"] *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
 }

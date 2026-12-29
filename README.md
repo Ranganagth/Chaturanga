@@ -32,6 +32,7 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 5. On a human turn, choose **Show hint** to see the engine's suggested move as an arrow. Three successful hints are available per game, shared by both players in local play; **New game** resets the allowance. In timed games, your clock continues running while the hint is calculated.
 6. The board fills the browser window, with coordinates that follow its orientation. Main actions appear below the board and active clocks stay by the players. Use **Options** for settings, move history, and analysis; the panel scrolls independently when there is enough screen height.
 7. Choose a **Board theme** and **Piece style** (Original, Modern, Classic, or Geometric) in the controls. Changes apply immediately and are remembered for your next visit.
+8. Under **Options**, choose **Animations**: use your system preference (default), reduce motion, or enable full animations. Your choice applies immediately and is remembered.
 
 ### Dependencies
 
