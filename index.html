@@ -290,7 +290,7 @@
                     <p id="FenCopyStatus" role="status" aria-live="polite"></p>
                 </div>
             </details>
-            <a href="versionHist.html" id="versionLink">Version 2.9.0</a>
+            <a href="versionHist.html" id="versionLink">Version 2.9.1</a>
         </aside>
     </main>
 
@@ -315,6 +315,16 @@
                 <button type="button" id="ConfirmTakebackButton" class="confirm-action">Take back</button>
             </div>
         </form>
+    </dialog>
+
+    <dialog id="GameResultDialog" aria-labelledby="GameResultTitle" aria-describedby="GameResultReason">
+        <h2 id="GameResultTitle">Game finished</h2>
+        <strong id="GameResultScore"></strong>
+        <p id="GameResultReason"></p>
+        <div class="dialog-actions">
+            <button type="button" id="ReviewGameButton" autofocus>Review board</button>
+            <button type="button" id="ResultNewGameButton" class="confirm-action">New game</button>
+        </div>
     </dialog>
 
     <footer>Chaturanga <span>•</span> A classic game, thoughtfully reimagined.</footer>

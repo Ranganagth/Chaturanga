@@ -58,6 +58,7 @@ function createGame(stored) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), context);
     }
     context.brd_side = context.COLOURS.WHITE;
+    context.ShowGameResult = () => {};
     context.brd_hisPly = 0;
     context.InitializeRecentGames();
     return {

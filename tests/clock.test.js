@@ -39,6 +39,7 @@ function createGame() {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), context);
     }
     context.brd_side = context.COLOURS.WHITE;
+    context.ShowGameResult = () => {};
     context.GameController.GameOver = context.BOOL.FALSE;
     context.srch_thinking = context.BOOL.FALSE;
     return { context, values, text, advance(ms) { now += ms; } };

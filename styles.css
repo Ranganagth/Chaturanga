@@ -1158,7 +1158,8 @@ select {
     font-size: 9px;
 }
 
-#TakebackDialog {
+#TakebackDialog,
+#GameResultDialog {
     width: min(390px, calc(100% - 32px));
     border: 1px solid var(--line);
     border-radius: 16px;
@@ -1167,19 +1168,29 @@ select {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
-#TakebackDialog::backdrop {
+#TakebackDialog::backdrop,
+#GameResultDialog::backdrop {
     background: rgba(6, 10, 8, 0.72);
 }
 
-#TakebackDialog h2 {
+#TakebackDialog h2,
+#GameResultDialog h2 {
     margin: 0;
     font-family: "Playfair Display", Georgia, serif;
 }
 
-#TakebackDialog p {
+#TakebackDialog p,
+#GameResultDialog p {
     margin: 10px 0 16px;
     color: var(--muted);
     font-size: 12px;
+}
+
+#GameResultScore {
+    display: block;
+    margin-top: 10px;
+    color: var(--gold-bright);
+    font-size: 24px;
 }
 
 .dialog-actions {

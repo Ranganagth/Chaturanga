@@ -9,6 +9,7 @@ var PgnLoading = false;
 var RecentGames = [];
 var RecentGamesReady = false;
 var RecentGameId = null;
+var ResultDialogShown = false;
 var PromotionPending = null;
 var ClockInterval = null;
 var ClockRunning = BOOL.FALSE;
@@ -120,6 +121,7 @@ function UpdateClock() {
 		UpdateTurnDisplay();
 		UpdateHintButton();
 		if(RecentGamesReady) SaveRecentGame(false);
+		ShowGameResult("Time expired.");
 		return BOOL.FALSE;
 	}
 	UpdateClockDisplay();
@@ -373,6 +375,7 @@ function BuildSan(move) {
 
 function RecordMove(move, san) {
 	CurrentGameResult = "*";
+	ResultDialogShown = false;
 	GameController.GameSaved = BOOL.FALSE;
 	if(brd_hisPly <= MoveRecords.length) MoveRecords.length = brd_hisPly - 1;
 	MoveRecords.push({
@@ -680,6 +683,7 @@ function LoadPgn(pgn, recentId) {
 	CurrentGameFen = BoardToFen();
 	CurrentGameResult = "*";
 	RecentGameId = recentId || null;
+	ResultDialogShown = false;
 	GameController.GameSaved = BOOL.FALSE;
 	clearTimeout(SearchTimer);
 	SearchTimer = null;
@@ -718,6 +722,7 @@ function LoadPgn(pgn, recentId) {
 		CurrentGameResult = result;
 		GameController.GameOver = BOOL.TRUE;
 	}
+	ResultDialogShown = GameController.GameOver == BOOL.TRUE;
 	ConfigureClock($("#ClockPreset").val());
 	UpdateMoveHistory();
 	$("#PgnText").val(pgn);
@@ -778,6 +783,7 @@ $("#SetFen").click(function () {
 	CurrentGameFen = BoardToFen();
 	CurrentGameResult = "*";
 	RecentGameId = null;
+	ResultDialogShown = false;
 	GameController.GameSaved = BOOL.FALSE;
 	MoveRecords = [];
 	ClearPremove();
@@ -798,11 +804,6 @@ $("#SetFen").click(function () {
 });
 
 function CheckResult() {
-
-    if (brd_fiftyMove > 100) {
-     $("#GameStatus").text("GAME DRAWN {fifty move rule}"); 
-     return BOOL.TRUE;
-    }
 
     if (ThreeFoldRep() >= 2) {
      $("#GameStatus").text("GAME DRAWN {3-fold repetition}"); 
@@ -831,7 +832,13 @@ function CheckResult() {
     
     $("#currentFenSpan").text(BoardToFen()); 
 	
-	if(found != 0) return BOOL.FALSE;
+	if(found != 0) {
+		if(brd_fiftyMove >= 100) {
+			$("#GameStatus").text("GAME DRAWN {fifty move rule}");
+			return BOOL.TRUE;
+		}
+		return BOOL.FALSE;
+	}
 	var InCheck = SqAttacked(brd_pList[PCEINDEX(Kings[brd_side],0)], brd_side^1);
 	console.log('No Move Found, incheck:' + InCheck);
 	
@@ -884,6 +891,9 @@ function CheckAndSet() {
 		$("#GameStatus").text(checkState.inCheck ? "CHECK — " + (brd_side == COLOURS.WHITE ? "White" : "Black") + " king" : "");
 	} else {
 		GameController.GameOver = BOOL.TRUE;
+		ClockRunning = BOOL.FALSE;
+		clearInterval(ClockInterval);
+		ClockInterval = null;
 	}
 	if(MoveRecords.length && brd_hisPly == MoveRecords.length) {
 		var lastRecord = MoveRecords[MoveRecords.length - 1];
@@ -902,6 +912,33 @@ function CheckAndSet() {
 	 $("#currentFenSpan").text(BoardToFen());
 	 UpdateTurnDisplay();
 	 UpdateHintButton();
+	if(gameEnded == BOOL.TRUE && brd_hisPly == MoveRecords.length && !PgnLoading) {
+		ShowGameResult(ResultReason($("#GameStatus").text()));
+	}
+}
+
+function ResultReason(status) {
+	if(status.indexOf("stalemate") != -1) return "Stalemate. There are no legal moves, but the king is not in check.";
+	if(status.indexOf("fifty move") != -1) return "Draw by the fifty-move rule.";
+	if(status.indexOf("3-fold") != -1) return "Draw by threefold repetition.";
+	if(status.indexOf("insufficient material") != -1) return "Draw by insufficient material.";
+	if(status.indexOf("mates") != -1) return "Checkmate.";
+	return "Game finished.";
+}
+
+function ShowGameResult(reason) {
+	if(ResultDialogShown) return;
+	ResultDialogShown = true;
+	$("#GameResultTitle").text(CurrentGameResult == "1/2-1/2" ? "Draw" : CurrentGameResult == "1-0" ? "White wins" : "Black wins");
+	$("#GameResultScore").text(CurrentGameResult);
+	$("#GameResultReason").text(reason);
+	var dialog = document.getElementById("GameResultDialog");
+	try {
+		dialog.showModal();
+	} catch(error) {
+		console.error("Unable to show game result", error);
+		$("#GameStatus").text($("#GameStatus").text() + " — Result dialog unavailable.");
+	}
 }
 
 function AddChecker(checkers, sq, piece, side) {
@@ -1621,6 +1658,7 @@ function PerformTakeback() {
 	TakeMove();
 	MoveRecords.length = brd_hisPly;
 	CurrentGameResult = "*";
+	ResultDialogShown = false;
 	GameController.GameSaved = BOOL.FALSE;
 	brd_ply = 0;
 	SetInitialBoardPieces();
@@ -1682,6 +1720,24 @@ $("#SaveRecentGameButton").click(function() {
 	SaveRecentGame(true);
 });
 $("#OpenRecentGameButton").click(OpenRecentGame);
+
+$("#ReviewGameButton").click(function() {
+	document.getElementById("GameResultDialog").close();
+});
+$("#GameResultDialog").on("close", function() {
+	$("#ShowControlsButton").focus();
+});
+$("#GameResultDialog").on("keydown", function(event) {
+	if(event.key == "Escape") {
+		event.preventDefault();
+		this.close();
+	}
+});
+$("#ResultNewGameButton").click(function() {
+	document.getElementById("GameResultDialog").close();
+	if(NewGame() == BOOL.TRUE) newGameAjax();
+	else $("#GameStatus").text("Game could not be saved. Open Options to download PGN before starting another game.");
+});
 
 $("#PromotionDialog [data-promotion]").click(function() {
 	var choice = $(this).attr("data-promotion");
@@ -1746,6 +1802,7 @@ function NewGame() {
 	CurrentGameFen = START_FEN;
 	CurrentGameResult = "*";
 	RecentGameId = null;
+	ResultDialogShown = false;
 	MoveRecords = [];
 	ClearPremove();
 	UserMove.from = SQUARES.NO_SQ;

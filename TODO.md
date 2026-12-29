@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.9.0**
+Current version: **2.9.1**
 
 ## Versioning rule
 
@@ -42,7 +42,7 @@ Current version: **2.9.0**
 - [ ] Analysis mode for switching sides and exploring positions
 - [ ] Board arrows and marked squares
 - [ ] Replay completed games move by move
-- [ ] Checkmate, stalemate, and draw result dialog
+- [x] Checkmate, stalemate, and draw result dialog — 2.9.1
 
 ## Appearance and accessibility
 
@@ -101,3 +101,4 @@ Current version: **2.9.0**
 - Copy current FEN with clipboard feedback — 2.8.12
 - Print-friendly complete move notation and existing PGN download — 2.8.13
 - Twenty recent games with automatic saving, manual saving, and reopening — 2.9.0
+- Game-result dialog with review and new-game actions — 2.9.1

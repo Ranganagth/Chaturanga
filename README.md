@@ -38,6 +38,7 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 11. Open **Options → Position (FEN)** and select **Copy FEN** to copy the current board position. If clipboard access is blocked, the panel reports the error so you can copy the displayed position manually.
 12. Choose **Print notation** under **Options → Move history** to print the complete move list or save it as a PDF through your browser's print dialog. Printing hides the board and settings and removes the move list's scroll limit. Use **Download .pgn** under **PGN save and load** for a reusable game file.
 13. **Options → Recent games** keeps up to 20 games in this browser. Games with moves save automatically when they end or before **New game**, loading PGN, or setting a new position; **Save game** saves unfinished games on demand. Repeated saves update the same entry. **Open saved game** saves your current game first and opens the chosen game in untimed local play, preserving its starting position, moves, and result. Clock balances are not restored. Browser storage is not a backup—download PGN for permanent storage. If saving fails, starting a new game is blocked to avoid losing the unsaved game.
+14. A result dialog shows the winner or draw and its reason when a game ends, including timeouts. Choose **Review board** (or press Escape) to dismiss it, or **New game** to play again. Reviewing or reopening a completed game does not repeatedly show the dialog.
 
 ### Dependencies
 
