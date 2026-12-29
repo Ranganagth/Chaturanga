@@ -138,7 +138,7 @@ test('game completion opens the dialog only at the history tip and outside PGN i
         };
         c.UpdateCheckIndicators = () => ({ inCheck: true });
         c.BoardToFen = () => c.START_FEN;
-        c.UpdateMoveHistory = c.UpdateTurnDisplay = c.UpdateHintButton = () => {};
+        c.UpdateMoveHistory = c.UpdateTurnDisplay = c.UpdateHintButton = c.UpdateSquareCoordinates = () => {};
         c.CheckAndSet();
         assert.equal(game.dialog.shows, expected);
         if (expected) {

@@ -38,7 +38,7 @@
             </div>
 
             <div class="board-frame">
-                <div id="Board" role="grid" aria-label="Chess board"></div>
+                <div id="Board" role="grid" aria-label="Chess board" aria-describedby="BoardKeyboardHelp"></div>
                 <div class="thinking-pulse" id="ThinkingPulse" aria-hidden="true"></div>
             </div>
 
@@ -100,6 +100,7 @@
             </section>
 
             <section class="control-card mode-card appearance-card" aria-label="Board appearance">
+                <p id="BoardKeyboardHelp" class="board-keyboard-help">Keyboard: Tab to the board, use arrow keys to navigate, Enter or Space to select and move, and Escape to cancel.</p>
                 <label for="BoardThemeChoice"><span>Board theme</span></label>
                 <select id="BoardThemeChoice">
                     <option value="forest">Forest</option>
@@ -290,7 +291,7 @@
                     <p id="FenCopyStatus" role="status" aria-live="polite"></p>
                 </div>
             </details>
-            <a href="versionHist.html" id="versionLink">Version 2.9.1</a>
+            <a href="versionHist.html" id="versionLink">Version 2.9.2</a>
         </aside>
     </main>
 

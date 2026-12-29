@@ -912,6 +912,7 @@ function CheckAndSet() {
 	 $("#currentFenSpan").text(BoardToFen());
 	 UpdateTurnDisplay();
 	 UpdateHintButton();
+	UpdateSquareCoordinates();
 	if(gameEnded == BOOL.TRUE && brd_hisPly == MoveRecords.length && !PgnLoading) {
 		ShowGameResult(ResultReason($("#GameStatus").text()));
 	}
@@ -1113,11 +1114,10 @@ function CompleteUserPromotion(piece) {
 	UserMove.to = SQUARES.NO_SQ;
 }
 
-$(document).on('click','.Square', function (e) {	
-	console.log("Square Click");
+function ActivateBoardSquare(clicked) {
 	if(GameController.GameOver == BOOL.TRUE || HintThinking) return;
 	if(srch_thinking == BOOL.TRUE && GameMode == "human-engine") {
-		var premoveClicked = ClickedSquare(e.pageX, e.pageY);
+		var premoveClicked = clicked;
 		if(UserMove.from == SQUARES.NO_SQ) {
 			if(PieceCol[brd_pieces[premoveClicked]] == GameController.PlayerSide) {
 				UserMove.from = premoveClicked;
@@ -1143,7 +1143,6 @@ $(document).on('click','.Square', function (e) {
 		return;
 	}
 	if(srch_thinking == BOOL.FALSE && (GameMode == "local" || GameController.PlayerSide == brd_side)) {
-		var clicked = ClickedSquare(e.pageX, e.pageY);
 		if(UserMove.from == SQUARES.NO_SQ) {
 			if(PieceCol[brd_pieces[clicked]] != brd_side) return;
 			UserMove.from = clicked;
@@ -1167,6 +1166,49 @@ $(document).on('click','.Square', function (e) {
 		UserMove.to = clicked;
 		MakeUserMove();
 	}
+}
+
+$(document).on("click", ".Square", function(e) {
+	ActivateBoardSquare(ClickedSquare(e.pageX, e.pageY));
+});
+
+function HandleBoardKey(event) {
+	if(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+		event.isComposing || (event.originalEvent && event.originalEvent.isComposing)) return;
+	var displaySquare = parseInt($(this).attr("data-game-square"), 10);
+	var file = FilesBrd[displaySquare];
+	var rank = RanksBrd[displaySquare];
+	switch(event.key) {
+		case "ArrowLeft": file = Math.max(0, file - 1); break;
+		case "ArrowRight": file = Math.min(7, file + 1); break;
+		case "ArrowUp": rank = Math.min(7, rank + 1); break;
+		case "ArrowDown": rank = Math.max(0, rank - 1); break;
+		case "Enter":
+		case " ":
+			event.preventDefault();
+			if(!event.repeat && !(event.originalEvent && event.originalEvent.repeat)) {
+				ActivateBoardSquare(DisplaySquare(displaySquare));
+			}
+			return;
+		case "Escape":
+			event.preventDefault();
+			if(UserMove.from != SQUARES.NO_SQ) DeselectSq(UserMove.from);
+			UserMove.from = SQUARES.NO_SQ;
+			UserMove.to = SQUARES.NO_SQ;
+			ClearMoveGuide();
+			ClearPremove();
+			return;
+		default: return;
+	}
+	event.preventDefault();
+	$(".Square").attr("tabindex", "-1");
+	$(".Square[data-game-square='" + FR2SQ(file, rank) + "']").attr("tabindex", "0").focus();
+}
+
+$(document).on("keydown", ".Square", HandleBoardKey);
+$(document).on("focusin", ".Square", function() {
+	$(".Square").attr("tabindex", "-1");
+	$(this).attr("tabindex", "0");
 });
 
 $(document).on("click", ".Piece", function(e) {
@@ -1571,11 +1613,11 @@ function MoveGUIPiece(move, san) {
 }
 
 function DeselectSq(sq) {
-	$(".Square[data-game-square='" + DisplaySquare(sq) + "']").removeClass("SqSelected");
+	$(".Square[data-game-square='" + DisplaySquare(sq) + "']").removeClass("SqSelected").attr("aria-selected", "false");
 }
 
 function SetSqSelected(sq) {
-	$(".Square[data-game-square='" + DisplaySquare(sq) + "']").addClass("SqSelected");
+	$(".Square[data-game-square='" + DisplaySquare(sq) + "']").addClass("SqSelected").attr("aria-selected", "true");
 }
 
 function StartSearch() {
@@ -1765,7 +1807,7 @@ $("#FlipButton").click(function () {
 		$boardFrame.before($engineHeading);
 		$boardFrame.after($humanHeading);
 	}
-	$(".Square.SqSelected, .Square.LastMove").removeClass("SqSelected LastMove");
+	$(".Square.SqSelected, .Square.LastMove").removeClass("SqSelected LastMove").attr("aria-selected", "false");
 	ClearMoveGuide();
 	$(".Piece").each(function() {
 		PositionGUIPiece($(this), parseInt($(this).attr("data-game-square"), 10), BOOL.TRUE);
@@ -1852,7 +1894,7 @@ function initBoardSquares() {
 		    fileName = "file" + (fileIter + 1);
 		    if(light==0) lightString="Light";
 			else lightString="Dark";
-			divString = "<div class=\"Square clickElement " + rankName + " " + fileName + " " + lightString + "\" data-game-square=\"" + FR2SQ(fileIter, rankIter) + "\" role=\"gridcell\">";
+			divString = "<div class=\"Square clickElement " + rankName + " " + fileName + " " + lightString + "\" data-game-square=\"" + FR2SQ(fileIter, rankIter) + "\" role=\"gridcell\" aria-selected=\"false\" tabindex=\"" + (fileIter == FILES.FILE_A && rankIter == RANKS.RANK_8 ? "0" : "-1") + "\">";
 			if(fileIter == FILES.FILE_A) divString += "<span class=\"board-coordinate rank-coordinate\" aria-hidden=\"true\"></span>";
 			if(rankIter == RANKS.RANK_1) divString += "<span class=\"board-coordinate file-coordinate\" aria-hidden=\"true\"></span>";
 			divString += "</div>";
@@ -1867,7 +1909,10 @@ function UpdateSquareCoordinates() {
 	$(".Square").each(function() {
 		var $square = $(this);
 		var square = DisplaySquare(parseInt($square.attr("data-game-square"), 10));
-		$square.attr("aria-label", PrSq(square));
+		var piece = brd_pieces[square];
+		var pieceNames = ["", "pawn", "knight", "bishop", "rook", "queen", "king", "pawn", "knight", "bishop", "rook", "queen", "king"];
+		var description = piece ? (PieceCol[piece] == COLOURS.WHITE ? "White " : "Black ") + pieceNames[piece] : "empty";
+		$square.attr("aria-label", PrSq(square) + ", " + description);
 		$square.find(".rank-coordinate").text(RankChar[RanksBrd[square]]);
 		$square.find(".file-coordinate").text(FileChar[FilesBrd[square]]);
 	});
@@ -1899,7 +1944,7 @@ function SetInitialBoardPieces() {
 			AddGUIPiece(sq120, pce);
 		}
 	}
-	$(".Square.LastMove, .Square.SqSelected").removeClass("LastMove SqSelected");
+	$(".Square.LastMove, .Square.SqSelected").removeClass("LastMove SqSelected").attr("aria-selected", "false");
 	ClearMoveGuide();
 	LastMoveTrail = null;
 	$(".MoveTrail").remove();

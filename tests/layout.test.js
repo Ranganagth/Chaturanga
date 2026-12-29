@@ -65,6 +65,7 @@ test('clocks are shown by the board only for timed games', () => {
 test('board coordinates and accessible square names follow the orientation', () => {
     const game = createGame();
     const c = game.context;
+    c.brd_pieces = new Array(120).fill(0);
     for (let rank = 0; rank < 8; rank++) {
         for (let file = 0; file < 8; file++) {
             const square = 21 + file + 10 * rank;
@@ -85,13 +86,13 @@ test('board coordinates and accessible square names follow the orientation', () 
         find(name) { return { text(value) { selector[name] = value; } }; }
     };
     c.UpdateSquareCoordinates();
-    assert.equal(squares[0]['aria-label'], 'a8');
-    assert.equal(squares[1]['aria-label'], 'h1');
+    assert.equal(squares[0]['aria-label'], 'a8, empty');
+    assert.equal(squares[1]['aria-label'], 'h1, empty');
     c.GameController.BoardFlipped = c.BOOL.TRUE;
     c.UpdateSquareCoordinates();
-    assert.equal(squares[0]['aria-label'], 'h1');
+    assert.equal(squares[0]['aria-label'], 'h1, empty');
     assert.equal(squares[0]['.rank-coordinate'], '1');
-    assert.equal(squares[1]['aria-label'], 'a8');
+    assert.equal(squares[1]['aria-label'], 'a8, empty');
     assert.equal(squares[1]['.file-coordinate'], 'a');
 });
 

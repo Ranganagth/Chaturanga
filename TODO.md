@@ -1,6 +1,6 @@
 # Chaturanga Enhancement Roadmap
 
-Current version: **2.9.1**
+Current version: **2.9.2**
 
 ## Versioning rule
 
@@ -48,8 +48,8 @@ Current version: **2.9.1**
 
 - [x] Multiple board color themes — 2.8.6
 - [x] Multiple piece sets — 2.8.6
-- [ ] Keyboard square navigation
-- [ ] Enter to select/move and Escape to cancel
+- [x] Keyboard square navigation — 2.9.2
+- [x] Enter to select/move and Escape to cancel — 2.9.2
 - [x] Focus-mode keyboard shortcut — 2.8.10
 - [x] High-contrast board option — 2.8.11
 - [x] Reduced-motion option — 2.8.9
@@ -102,3 +102,4 @@ Current version: **2.9.1**
 - Print-friendly complete move notation and existing PGN download — 2.8.13
 - Twenty recent games with automatic saving, manual saving, and reopening — 2.9.0
 - Game-result dialog with review and new-game actions — 2.9.1
+- Keyboard board navigation, selection, moves, and cancellation — 2.9.2

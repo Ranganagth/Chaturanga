@@ -84,6 +84,7 @@ function stubChecks(game, ended) {
     c.BoardToFen = () => c.START_FEN;
     c.UpdateTurnDisplay = () => {};
     c.UpdateHintButton = () => {};
+    c.UpdateSquareCoordinates = () => {};
 }
 
 test('empty games are not saved and manual saves update one entry', () => {
