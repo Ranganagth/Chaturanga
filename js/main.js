@@ -31,6 +31,7 @@ $(function() {
 	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
 	SetFocusMode(localStorage.getItem("chaturanga-focus") != "false");
 	$(document).on("keydown", HandleFocusShortcut);
+	$("#CopyFenButton").on("click", CopyCurrentFen);
 	
 	$("#ThinkTimeChoice").on("change", function() {
 		localStorage.setItem("chaturanga-think-time", $(this).val());
@@ -90,6 +91,23 @@ $(function() {
 	
 	
 });
+
+async function CopyCurrentFen() {
+	$("#FenCopyStatus").text("");
+	var fen = $("#currentFenSpan").text().trim();
+	try {
+		if(!fen) throw new Error("The current position is empty");
+		if(!navigator.clipboard || typeof navigator.clipboard.writeText != "function") {
+			throw new Error("Clipboard access is unavailable");
+		}
+		await navigator.clipboard.writeText(fen);
+	} catch(error) {
+		console.error("Unable to copy FEN", error);
+		$("#FenCopyStatus").text("Unable to copy FEN. Select and copy the current position manually.");
+		return;
+	}
+	$("#FenCopyStatus").text("FEN copied.");
+}
 
 function HandleFocusShortcut(event) {
 	if(event.defaultPrevented || event.repeat || event.isComposing ||

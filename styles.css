@@ -1190,6 +1190,22 @@ select {
     font-size: 10px;
 }
 
+#CopyFenButton {
+    min-height: 34px;
+    margin-top: 10px;
+    border-color: var(--line);
+}
+
+#FenCopyStatus {
+    margin: 8px 0 0;
+    color: var(--gold-bright);
+    font-size: 11px;
+}
+
+#FenCopyStatus:empty {
+    display: none;
+}
+
 .pgn-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;

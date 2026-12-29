@@ -6,6 +6,8 @@ var brd_enPas = SQUARES.NO_SQ;
 var brd_fiftyMove;	
 var brd_ply;
 var brd_hisPly;	
+var brd_startFullMove = 1;
+var brd_startSide = COLOURS.WHITE;
 var brd_castlePerm;	
 var brd_posKey;	
 var brd_pceNum = new Array(13);
@@ -59,14 +61,8 @@ function BoardToFen() {
 	}
 	
 	fenStr += SideChar[brd_side] + ' ';
-	if(brd_enPas == SQUARES.NO_SQ) {
-		fenStr += '- '
-	} else {
-		fenStr += PrSq(brd_enPas) + ' ';
-	}
-	
 	if(brd_castlePerm == 0) {
-		fenStr += '- '
+		fenStr += '-';
 	} else {
 		if(brd_castlePerm & CASTLEBIT.WKCA) fenStr += 'K';
 		if(brd_castlePerm & CASTLEBIT.WQCA) fenStr += 'Q';
@@ -74,13 +70,11 @@ function BoardToFen() {
 		if(brd_castlePerm & CASTLEBIT.BQCA) fenStr += 'q';
 	}
 	fenStr += ' ';
+	fenStr += brd_enPas == SQUARES.NO_SQ ? '-' : PrSq(brd_enPas);
+	fenStr += ' ';
 	fenStr += brd_fiftyMove;
 	fenStr += ' ';
-	var tempHalfMove = brd_hisPly;
-	if(brd_side == COLOURS.BLACK) {
-		tempHalfMove--;
-	}
-	fenStr += tempHalfMove/2;	
+	fenStr += brd_startFullMove + Math.floor((brd_hisPly + (brd_startSide == COLOURS.BLACK ? 1 : 0)) / 2);
 	
 	return fenStr;
 }
@@ -313,6 +307,8 @@ function ResetBoard() {
 	brd_fiftyMove = 0;	
 	brd_ply = 0;
 	brd_hisPly = 0;	
+	brd_startFullMove = 1;
+	brd_startSide = COLOURS.WHITE;
 	brd_castlePerm = 0;	
 	brd_posKey = 0;
 	brd_moveListStart[brd_ply] = 0;
@@ -320,6 +316,13 @@ function ResetBoard() {
 }
 
 function ParseFen(fen) {
+	var fields = fen.trim().split(/\s+/);
+	var halfMove = fields[4] === undefined ? 0 : Number(fields[4]);
+	var fullMove = fields[5] === undefined ? 1 : Number(fields[5]);
+	if(!Number.isSafeInteger(halfMove) || halfMove < 0 ||
+		!Number.isSafeInteger(fullMove) || fullMove < 1) {
+		throw new Error("Invalid FEN move counters");
+	}
 	
 	var rank = RANKS.RANK_8;
     var file = FILES.FILE_A;
@@ -331,6 +334,8 @@ function ParseFen(fen) {
 	var fenCnt = 0;
 	
 	ResetBoard();
+	brd_fiftyMove = halfMove;
+	brd_startFullMove = fullMove;
 	
 	while ((rank >= RANKS.RANK_1) && fenCnt < fen.length) {
 	    count = 1;
@@ -384,6 +389,7 @@ function ParseFen(fen) {
 	}	
 	
 	brd_side = (fen[fenCnt] == 'w') ? COLOURS.WHITE : COLOURS.BLACK;
+	brd_startSide = brd_side;
 	fenCnt += 2;
 	
 	for (i = 0; i < 4; i++) {
