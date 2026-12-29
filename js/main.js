@@ -29,6 +29,7 @@ $(function() {
 	$("#SoundMuted").prop("checked", muted);
 	$("#SoundPreferenceLabel").text(muted ? "Sound effects muted" : "Sound effects enabled");
 	SetFocusMode(localStorage.getItem("chaturanga-focus") != "false");
+	$(document).on("keydown", HandleFocusShortcut);
 	
 	$("#ThinkTimeChoice").on("change", function() {
 		localStorage.setItem("chaturanga-think-time", $(this).val());
@@ -88,6 +89,18 @@ $(function() {
 	
 	
 });
+
+function HandleFocusShortcut(event) {
+	if(event.defaultPrevented || event.repeat || event.isComposing ||
+		(event.originalEvent && (event.originalEvent.repeat || event.originalEvent.isComposing || event.originalEvent.defaultPrevented)) ||
+		!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
+		(event.key != "o" && event.key != "O")) return;
+	if(event.target.isContentEditable ||
+		event.target.closest("input, textarea, select, [role='textbox']") ||
+		document.querySelector("dialog[open]")) return;
+	event.preventDefault();
+	$("#ShowControlsButton").trigger("click").focus();
+}
 
 function InitializeMotionPreference() {
 	var preference = localStorage.getItem("chaturanga-motion") || "system";

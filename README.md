@@ -33,6 +33,7 @@ git clone https://github.com/Ranganagth/MoonKnight.git
 6. The board fills the browser window, with coordinates that follow its orientation. Main actions appear below the board and active clocks stay by the players. Use **Options** for settings, move history, and analysis; the panel scrolls independently when there is enough screen height.
 7. Choose a **Board theme** and **Piece style** (Original, Modern, Classic, or Geometric) in the controls. Changes apply immediately and are remembered for your next visit.
 8. Under **Options**, choose **Animations**: use your system preference (default), reduce motion, or enable full animations. Your choice applies immediately and is remembered.
+9. Press **Alt+Shift+O** to open or close **Options**. The shortcut is inactive while editing text, using a select menu, or responding to a dialog.
 
 ### Dependencies
 
